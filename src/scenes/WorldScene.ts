@@ -212,6 +212,7 @@ export class WorldScene extends Phaser.Scene {
     if (isArkanId(id) && this.campaign.has(id)) return;
     const quest = !isArkanId(id);
     const shadow = this.add.ellipse(x, y + 18, 32, 10, 0x142c35, .3).setDepth(4);
+    const discoveryRing = id === 'moosling' ? this.add.ellipse(x, y + 17, 68, 27, 0xffdf72, .18).setStrokeStyle(3, 0xffdf72).setDepth(groundDepth(y + 18) - 1) : undefined;
     const art = isArkanId(id) ? motionSprite(this, arkanaMotion(id, 'south'), x, y + 18, 54) ?? characterImage(this, id, x, y + 18, 54) : (this.campaign.region === 'valley' ? valleyImage(this, 'runestone', x, y + 18, 32, 43) : undefined) ?? environmentImage(this, 'runestone', x, y + 18, 32, 43);
     if (art) art.setDepth(groundDepth(y + 18));
     const marker = art ?? (quest
@@ -219,7 +220,7 @@ export class WorldScene extends Phaser.Scene {
       : this.add.circle(x, y, 17, color).setStrokeStyle(3, 0xf7efc2).setDepth(5));
     const text = this.add.text(x, y - 50, label, { fontSize: '15px', color: '#fff1bd', stroke: '#243a30', strokeThickness: 4 }).setOrigin(.5).setDepth(10000);
     this.encounterLabels.set(id, text);
-    if (isArkanId(id)) this.arkanaVisuals.set(id, [shadow, marker, text]);
+    if (isArkanId(id)) this.arkanaVisuals.set(id, discoveryRing ? [shadow, discoveryRing, marker, text] : [shadow, marker, text]);
   }
 
   private drawLandscape(): void {

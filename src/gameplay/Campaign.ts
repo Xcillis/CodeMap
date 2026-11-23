@@ -2,7 +2,7 @@ import type { ArkanId } from '../combat/types';
 import type { MissionId } from '../combat/BattleSession';
 import { ARKANA_SPECIES, instanceId, isArkanId, startingSkills, type OwnedArkana, type SkillId } from './ArkanaCatalog';
 import { LESSON_IDS, getLesson, isLessonId, lessonActors, type LessonId, type CampaignAction, type CampaignDialog, type QuestCompletion, type QuestFollowUp } from './WorldQuests';
-import { availableArkanaEncounters, encounterUnlocked } from './ArkanaEncounters';
+import { availableArkanaEncounters, encounterUnlocked, MOOSLING_FIND_HINT } from './ArkanaEncounters';
 import { QUEST_GIVERS, QUEST_ROUTES, forestAccessible, giverLessons, isQuestGiverId, normalizeCompletions, requirementsMet, type QuestGiverId } from './QuestNetwork';
 import { REGIONS, isRegionId, type RegionId } from './WorldRegions';
 import { INTERIORS, isInteriorId, VILLAGE_BUILDINGS, VILLAGE_RESIDENTS, type InteriorId } from './VillagePlaces';
@@ -91,7 +91,7 @@ export class Campaign {
     if (this.state.completed.includes('q19-deckung') && !this.state.completed.includes('q20-dreiklang')) return 'Tala bietet „Drei Arkana, ein Plan“ im Wald an. Glutling, Moosling und Felsbock können jetzt gemeinsam aktiv sein.';
     if (this.state.completed.includes('q17-teamrollen') && !this.state.completed.includes('q19-deckung')) return 'Kehre ins Tal zurück: Finde Felsbock am geräumten Ostpass und lerne bei Mira Steinpanzer und Deckung für den dritten Teamplatz.';
     if (!this.state.completed.includes('q05-aufmerksam')) return 'Waldeinführung: Sprich zuerst mit Waldhüterin Lyra über Bedingungen und Entscheidungen.';
-    return this.has('moosling') ? 'Wähle Waldaufgaben bei Lyra, Neria oder Tala in beliebiger Reihenfolge. Der Rückweg ins Tal bleibt offen.' : 'Wähle Waldaufgaben bei Lyra oder Neria. Im südöstlichen Hain kannst du außerdem Moosling finden und bei Tala kennenlernen.';
+    return this.has('moosling') ? 'Wähle Waldaufgaben bei Lyra, Neria oder Tala in beliebiger Reihenfolge. Der Rückweg ins Tal bleibt offen.' : MOOSLING_FIND_HINT;
   }
   questReady(id: LessonId): boolean { const route = QUEST_ROUTES[id]; return route.region === this.region && (route.region === 'valley' || this.forestUnlocked) && requirementsMet(id, this.state.completed); }
   visitGiver(id: QuestGiverId): boolean {
@@ -123,7 +123,7 @@ export class Campaign {
     if (!this.has('glutling')) return 'Finde zuerst Glutling am westlichen Akademieweg. Sprich es dort an und wähle „In Sammlung aufnehmen“.';
     if (lessonActors(getLesson(id)).includes('frostmolch') && !this.has('frostmolch')) return 'Finde den Frostmolch an Nerias Sonnenlichtung nach dem Lichtpfad und nimm ihn auf.';
     if (lessonActors(getLesson(id)).includes('felsbock') && !this.has('felsbock')) return 'Finde Felsbock am geräumten Ostpass im Tal und nimm es in deine Sammlung auf.';
-    if (lessonActors(getLesson(id)).includes('moosling') && !this.has('moosling')) return 'Finde zuerst Moosling im südöstlichen Hain. Sprich es dort an und wähle „In Sammlung aufnehmen“.';
+    if (lessonActors(getLesson(id)).includes('moosling') && !this.has('moosling')) return `Finde zuerst Moosling. ${MOOSLING_FIND_HINT} Sprich es dort an und wähle „In Sammlung aufnehmen“.`;
   }
   missionError(id: LessonId): string | undefined {
     const error = this.lessonPrerequisiteError(id); if (error) return error;
@@ -225,7 +225,7 @@ export class Campaign {
       if (!isArkanId(species)) return 'Unbekanntes Arkana.';
       if (this.has(species)) return `${ARKANA_SPECIES[species].name} ist bereits in deiner Sammlung.`;
       if (!this.state.introduced) return 'Sprich zuerst mit Arkanist Eldren. Er hilft dir, dein erstes Arkana zu finden.';
-      if (!encounterUnlocked(this.state, species)) return species === 'felsbock' ? 'Felsbock erscheint im Tal erst nach dem Räumen des Steinrutschs. Suche es dann neben dem Ostpass.' : species === 'frostmolch' ? 'Frostmolch erscheint an Nerias Sonnenlichtung im Wald, sobald du ihren Lichtpfad gelöst hast.' : 'Moosling wartet im südöstlichen Waldhain nach Lyras Einführung. Reise zuerst in den Wald und lerne dort die Bedingungen kennen.';
+      if (!encounterUnlocked(this.state, species)) return species === 'felsbock' ? 'Felsbock erscheint im Tal erst nach dem Räumen des Steinrutschs. Suche es dann neben dem Ostpass.' : species === 'frostmolch' ? 'Frostmolch erscheint an Nerias Sonnenlichtung im Wald, sobald du ihren Lichtpfad gelöst hast.' : 'Moosling wartet bei Tala nach Lyras Einführung. Reise zuerst in den Wald und lerne dort die Bedingungen kennen.';
       const owned: OwnedArkana = { id: instanceId(species), speciesId: species, learned: [...new Set([...startingSkills(), ...this.state.introductions.flatMap((id) => getLesson(id).introduces)])].filter((skill) => ARKANA_SPECIES[species].supported.includes(skill)) };
       this.state.owned.push(owned);
       if (this.state.team.length < this.teamLimit) this.state.team.push(owned.id);
@@ -259,7 +259,8 @@ export class Campaign {
       if (giver.region !== this.region) return { speaker: 'AETHERIA', text: `Diese Person findest du im Gebiet ${REGIONS[giver.region].name}.` };
       if (!this.state.introduced && giverId === 'eldren') return { speaker: giver.name.toUpperCase(), text: 'Willkommen im Tal! Finde Glutling am westlichen Akademieweg. Danach zeige ich dir Bewegung und Angriff. Anschließend kannst du die Aufgabenreihen im Tal frei wählen.', action: 'meet-eldren', actionLabel: 'Glutling suchen' };
       if (!this.state.introduced || !this.has('glutling')) return { speaker: giver.name.toUpperCase(), text: this.objective };
-      return { speaker: giver.name.toUpperCase(), text: giver.description, action: `quests:${giverId}`, actionLabel: 'Aufgaben ansehen' };
+      const findMoosling = (giverId === 'lyra' || giverId === 'tala') && this.state.completed.includes('q05-aufmerksam') && !this.has('moosling');
+      return { speaker: giver.name.toUpperCase(), text: giver.description + (findMoosling ? `\n\n${MOOSLING_FIND_HINT} Sprich Moosling an und wähle „In Sammlung aufnehmen“.` : ''), action: `quests:${giverId}`, actionLabel: 'Aufgaben ansehen' };
     }
     if (isArkanId(target)) {
       const species = ARKANA_SPECIES[target];

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { QUEST_GIVERS } from '../gameplay/QuestNetwork';
 import { REGIONS, REGION_SIZES } from '../gameplay/WorldRegions';
 import { ARKANA_ENCOUNTERS } from '../gameplay/ArkanaEncounters';
-import { FOREST_CLEARINGS, FOREST_OBSTACLES, FOREST_PATHS, FOREST_PROPS, FOREST_SIZE, FOREST_TRAINING, FOREST_TREES, forestBlocked } from './ForestLayout';
+import { FOREST_CLEARINGS, FOREST_OBSTACLES, FOREST_PATHS, FOREST_PROPS, FOREST_SIZE, FOREST_TRAINING, FOREST_TREES, forestBlocked, nearForestPath } from './ForestLayout';
 import { signsForRegion } from '../gameplay/WorldSigns';
 
 describe('Großer Aetherwald mit verbundenen Lichtungen', () => {
@@ -25,6 +25,9 @@ describe('Großer Aetherwald mit verbundenen Lichtungen', () => {
       ...signsForRegion('forest').map((sign) => ({ x: sign.x, y: sign.y + 40 })),
       ...Object.values(QUEST_GIVERS).filter((giver) => giver.region === 'forest'), ...ARKANA_ENCOUNTERS.filter((encounter) => encounter.region === 'forest')];
     for (const target of targets) { expect(forestBlocked(target, 18), JSON.stringify(target)).toBe(false); expect(visited.has(key(target.x, target.y)), JSON.stringify(target)).toBe(true); }
+    const moosling = ARKANA_ENCOUNTERS.find((encounter) => encounter.id === 'moosling')!;
+    expect(nearForestPath(moosling, 65)).toBe(true);
+    expect(Math.hypot(moosling.x - QUEST_GIVERS.tala.x, moosling.y - QUEST_GIVERS.tala.y)).toBeLessThan(160);
   });
   it('hält die Wegmitten frei, blockiert Stämme, Felsen und Ränder mit denselben Kollisionsflächen wie die Szene', () => {
     for (const path of FOREST_PATHS) for (let i = 1; i < path.length; i++) {

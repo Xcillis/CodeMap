@@ -7,6 +7,7 @@ import { LessonSession } from '../combat/LessonSession';
 import { BattleSession, missionPrograms } from '../combat/BattleSession';
 import { Playback } from '../combat/Playback';
 import { QUEST_SOLUTIONS } from '../test/questSolutions';
+import { MOOSLING_FIND_HINT } from './ArkanaEncounters';
 
 function start(): Campaign { const c = new Campaign(); c.apply('meet-eldren'); c.apply('recruit-glutling'); return c; }
 function begin(c: Campaign, id: LessonId): LessonSession {
@@ -167,6 +168,22 @@ describe('Gebiete und unabhängige Aufgabenreihen', () => {
     win(c, 'q05-aufmerksam'); expect(c.availableEncounters.map((e) => e.id)).toEqual(['moosling']); expect(c.interact('moosling').action).toBe('recruit-moosling');
     c.apply('recruit-moosling'); c.apply('recruit-moosling'); expect(c.snapshot.owned).toHaveLength(2); expect(c.snapshot.owned[1].learned).toEqual(expect.arrayContaining(['repeat', 'attack', 'enemyAdjacent']));
     c.toggleTeam(instanceId('glutling')); expect(c.availableEncounters).toEqual([]); expect(new Campaign(c.snapshot).availableEncounters).toEqual([]); c.apply('travel-valley'); expect(c.availableEncounters.map((encounter) => encounter.id)).toEqual(['felsbock']);
+  });
+  it('führt nach Lyras Einführung zu Moosling und beendet den Suchhinweis nach seiner Aufnahme', () => {
+    const c = forest();
+    expect(c.objective).not.toContain(MOOSLING_FIND_HINT);
+    win(c, 'q05-aufmerksam');
+    const before = c.snapshot;
+    expect(c.objective).toBe(MOOSLING_FIND_HINT);
+    expect(getLesson('q05-aufmerksam').reward).toContain(MOOSLING_FIND_HINT);
+    expect(getLesson('q07-moosling').introduction).toContain(MOOSLING_FIND_HINT);
+    for (const giver of ['lyra', 'tala']) expect(c.interact(`giver:${giver}`).text).toContain(MOOSLING_FIND_HINT);
+    expect(c.snapshot).toEqual(before);
+    expect(new Campaign(c.snapshot).objective).toBe(MOOSLING_FIND_HINT);
+    c.apply('recruit-moosling');
+    expect(c.objective).not.toContain(MOOSLING_FIND_HINT);
+    for (const giver of ['lyra', 'tala']) expect(c.interact(`giver:${giver}`).text).not.toContain(MOOSLING_FIND_HINT);
+    expect(new Campaign(c.snapshot).availableEncounters.some((e) => e.id === 'moosling')).toBe(false);
   });
   it('öffnet zwei Teamplätze erst mit der Team-Einführung nach Mooslings Soloquest', () => {
     const c = forest(); win(c, 'q05-aufmerksam'); c.visitGiver('tala'); expect(c.prepareMission('q07-moosling')).toContain('Finde zuerst Moosling'); c.apply('recruit-moosling');

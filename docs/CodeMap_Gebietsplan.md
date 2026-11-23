@@ -61,7 +61,7 @@ flowchart LR
   Q05 --> M[Moosling im Waldhain aufnehmen] --> Q07 --> Q08
 ```
 
-Moosling erscheint nach Q05 im südöstlichen Waldhain `(2760, 1730)`. Es wird nicht automatisch vergeben und verschwindet nach der Aufnahme samt Interaktion. Q06 ist keine Voraussetzung für Moosling oder Nerias Rätsel. Der zweite reguläre Teamplatz wird erst bei Annahme der Q08-Einführung geöffnet.
+Moosling erscheint nach Q05 direkt am unteren Waldweg links unterhalb von Tala `(2460, 1630)`. Ein goldener Bodenring hebt es vom Gras ab. Von Lyra aus dem unteren Weg nach rechts folgen; das Questziel, Lyra, Tala und die Wegweiser nennen diesen Fundort. Es wird nicht automatisch vergeben und verschwindet nach der Aufnahme samt Ring und Interaktion. Q06 ist keine Voraussetzung für Moosling oder Nerias Rätsel. Der zweite reguläre Teamplatz wird erst bei Annahme der Q08-Einführung geöffnet.
 
 ## Bedienung und Fortschritt
 
@@ -106,7 +106,7 @@ Das Akademietal bleibt 1600 × 1040 groß. Der Wald wächst auf 3200 × 2080 Wel
 | Alte Eiche | 1480, 1030 | Zentrale Orientierung und freie Lichtung |
 | Neria | 2440, 500 | Lichtpfad auf der Sonnenlichtung |
 | Tala | 2580, 1550 | Forscherhain und bestehende Teamquests |
-| Moosling | 2760, 1730 | Ausdrücklich aufzunehmen, erscheint weiterhin erst nach Q05 |
+| Moosling | 2460, 1630 | Direkt am unteren Waldweg bei Tala, goldener Bodenring; ausdrücklich aufzunehmen, erscheint weiterhin erst nach Q05 |
 
 Ein südlicher Pfad verbindet Eingang, Lyra, Training und Tala. Eine nordöstliche Abzweigung führt über die zentrale Lichtung zu Neria; ein weiterer Weg verbindet Neria und Tala. Dazwischen bleibt der Wald frei begehbar. Generierte Baumgruppen und größere Bodenobjekte sparen alle Wegkorridore und Interaktionsplätze aus. Die Questvoraussetzungen, Entdeckungsregeln und Reihenfolge innerhalb der Lernreihen ändern sich nicht.
 
