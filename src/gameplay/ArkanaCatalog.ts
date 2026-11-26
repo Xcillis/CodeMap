@@ -28,7 +28,7 @@ export interface ArkanaSpecies {
   type: ArkanaType;
   maxHp: number;
   attack: number;
-  basicAttack: { method: string; label: string; element: ArkanaType };
+  basicAttack: { method: string; label: string; element: ArkanaType; range: number };
   color: number;
   strength: string;
   weakness: string;
@@ -41,15 +41,15 @@ export interface ArkanaSpecies {
 export const ARKANA_SPECIES: Record<ArkanId, ArkanaSpecies> = {
   moosling: {
     id: 'moosling', name: 'Moosling', type: 'nature', maxHp: 5, attack: 1,
-    basicAttack: { method: 'vineStrike', element: 'nature', label: 'Rankenhieb' }, color: 0x63b76b,
-    strength: 'Unterstützt das Team mit Rankenfessel und Heilung über Zeit.',
+    basicAttack: { method: 'vineStrike', element: 'nature', label: 'Rankenhieb', range: 3 }, color: 0x63b76b,
+    strength: 'Rankenhieb trifft bis zu 3 Felder weit. Unterstützt das Team mit Rankenfessel und Heilung über Zeit.',
     weakness: 'Nur 1 Rankenhieb-Schaden und kein Panzerschutz. Ranken verhindern keine benachbarten Angriffe.',
     roles: ['healing', 'support'], plannedAbilities: ['Rankenbrücken in der Spielwelt'],
     supported: ['while', 'enemyAlive', ...BASIC_MOVEMENT, 'moveTowardEnemy', 'pathAheadClear', 'moveRight', 'moveLeft', 'moveUp', 'moveDown', 'attack', 'repeat', 'enemyAdjacent', 'pathRightClear', 'vineSnare', 'healingMoss', 'wait', 'allyInjured'],
   },
   glutling: {
     id: 'glutling', name: 'Glutling', type: 'fire', maxHp: 4, attack: 2,
-    basicAttack: { method: 'flameStrike', element: 'fire', label: 'Glutstoß' }, color: 0xf29b4b,
+    basicAttack: { method: 'flameStrike', element: 'fire', label: 'Glutstoß', range: 1 }, color: 0xf29b4b,
     strength: 'Sein Glutstoß verursacht 2 Schaden. Entzünden ergänzt später anhaltenden Brandschaden.',
     weakness: 'Mit 4 Lebenspunkten weniger widerstandsfähig als Moosling.',
     roles: ['damage'], plannedAbilities: ['Fackeln entzünden und Eis auftauen'],
@@ -57,15 +57,15 @@ export const ARKANA_SPECIES: Record<ArkanId, ArkanaSpecies> = {
   },
   frostmolch: {
     id: 'frostmolch', name: 'Frostmolch', type: 'water', maxHp: 5, attack: 1,
-    basicAttack: { method: 'waterStrike', element: 'water', label: 'Wasserstoß' }, color: 0x60c7e5,
+    basicAttack: { method: 'waterStrike', element: 'water', label: 'Wasserstoß', range: 1 }, color: 0x60c7e5,
     strength: 'Kühlt Gegner, friert sie bei erneuter Kälte ein, löscht Brand und vereist flaches Wasser.',
     weakness: 'Nur 1 direkter Schaden. Einfrieren braucht zwei rechtzeitige Kälteanwendungen.',
     roles: ['support'], plannedAbilities: ['Strömungen beeinflussen'],
-    supported: [...BASIC_MOVEMENT, 'moveTowardEnemy', 'attack', 'repeat', 'while', 'enemyAlive', 'enemyAdjacent', 'pathAheadClear', 'chill', 'extinguishEnemy', 'extinguishAlly', 'enemyChilled', 'enemyFrozen', 'enemyBurning', 'allyBurning', 'waterAhead', 'iceAhead', 'wait'],
+    supported: [...BASIC_MOVEMENT, 'moveTowardEnemy', 'attack', 'repeat', 'while', 'enemyAlive', 'enemyAdjacent', 'pathAheadClear', 'chill', 'extinguishAlly', 'enemyChilled', 'enemyFrozen', 'enemyBurning', 'allyBurning', 'waterAhead', 'iceAhead', 'wait'],
   },
   felsbock: {
     id: 'felsbock', name: 'Felsbock', type: 'nature', maxHp: 8, attack: 1,
-    basicAttack: { method: 'stoneStrike', element: 'nature', label: 'Steinstoß' }, color: 0xa99b83,
+    basicAttack: { method: 'stoneStrike', element: 'nature', label: 'Steinstoß', range: 1 }, color: 0xa99b83,
     strength: '8 Lebenspunkte, Steinpanzer und Deckung für ein anderes Arkana machen es zum widerstandsfähigen Beschützer.',
     weakness: 'Sein Steinstoß verursacht nur 1 Schaden. Deckung übernimmt Schaden und braucht Heilung oder einen Steinpanzer.',
     roles: ['tank'], plannedAbilities: ['Felsen in der Spielwelt verschieben'],

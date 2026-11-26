@@ -6,6 +6,14 @@ import { getLesson, WORLD_QUESTS } from '../gameplay/WorldQuests';
 import { BASIC_MOVEMENT } from '../gameplay/ArkanaCatalog';
 
 describe('Fähigkeitsfreigaben', () => {
+  it('beschreibt Rankenhieb als Fernangriff und sperrt den ausgemusterten Gegner-Löschbefehl auch im Training', () => {
+    const nature = availableCommands('moosling', 1).find((command) => command.id === 'attack')!;
+    expect(nature.description).toContain('Fernangriff bis zu 3 Felder'); expect(nature.description).toContain('1 Schaden');
+    expect(availableCommands('frostmolch', 0, ['extinguishAlly', 'extinguishEnemy']).map((command) => command.id)).not.toContain('extinguishEnemy');
+    const session = new BattleSession(1, ['frostmolch']); const before = session.snapshot;
+    expect(session.execute({ frostmolch: 'frostmolch.extinguishEnemy();' }, true)).toContain('nicht mehr verwendet');
+    expect(session.snapshot).toEqual(before);
+  });
   it('bietet in jeder Quest alle vier Grundrichtungen mit gültigen objektbezogenen Textbefehlen an', () => {
     for (const quest of WORLD_QUESTS) for (const actor of ['glutling', 'moosling'] as const) {
       const commands = availableCommands(actor, 0, quest.allowed).filter((command) => command.category === 'movement' && command.id !== 'move');

@@ -13,7 +13,7 @@ const create = () => new LessonSession(lesson, { moosling: lesson.allowed, glutl
 describe('Moosling und zwei eigene Programme', () => {
   it('verwendet in Q07 Mooslings Programm, Lebenspunkte und Schaden', () => {
     const solo = getLesson('q07-moosling'); const session = new LessonSession(solo, solo.allowed);
-    session.execute(lessonPrograms(solo), true); expect(session.snapshot).toMatchObject({ player: { id: 'moosling', hp: 5, attackPower: 1 }, companion: undefined, tick: 1 });
+    session.execute(lessonPrograms(solo), true); expect(session.snapshot).toMatchObject({ player: { id: 'moosling', hp: 5, attackPower: 1, x: 1, y: 3 }, enemy: { hp: 2 }, companion: undefined, tick: 1 });
     expect(session.snapshot.outcome).toBe('ongoing');
     const programs = { moosling: 'repeat(2, () => { moosling.moveRight(); }); repeat(3, () => { moosling.attack(); });' };
     session.execute(programs, true); expect(session.snapshot.outcome).toBe('victory');
@@ -47,7 +47,7 @@ describe('Moosling und zwei eigene Programme', () => {
     expect(session.execute(teamSolution, true)).toContain('Questziel erreicht');
     session.execute({ moosling: '', glutling: 'repeat(3, () => { glutling.moveRight(); }); repeat(3, () => { glutling.attack(); });' }, true);
     expect(session.snapshot.outcome).toBe('incomplete');
-    session.execute(lessonPrograms(lesson), true); expect(session.snapshot).toMatchObject({ outcome: 'ongoing', enemy: { hp: 6 } });
+    session.execute(lessonPrograms(lesson), true); expect(session.snapshot).toMatchObject({ outcome: 'ongoing', enemy: { hp: 5 }, player: { x: 1, y: 3 } });
   });
   it('blockiert ein besetztes Feld und prüft jedes Programm vor jeder Zustandsänderung', () => {
     const session = create();

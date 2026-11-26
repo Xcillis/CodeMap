@@ -1,8 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { BattleEngine } from './BattleEngine';
 import { blocksToSource, compileActionPlan } from './DecisionProgram';
+import { evaluateCondition } from './Conditions';
 
 describe('BattleEngine', () => {
+  it.each([
+    [2, 3, true], [3, 3, true], [4, 3, true], [1, 0, true], [1, 6, true],
+    [3, 4, true], [5, 3, false], [3, 5, false],
+  ])('lässt Rankenhieb bei Ziel (%i, %i) nach Feldentfernung treffen: %s', (x, y, hit) => {
+    const battle = new BattleEngine({ konstrukt: { x, y } });
+    battle.reset(false, 10, ['moosling']);
+    battle.runStep('ATTACK');
+    expect(battle.snapshot.enemy.hp).toBe(hit ? 9 : 10);
+    expect(battle.snapshot.player).toMatchObject({ x: 1, y: 3 });
+    expect(evaluateCondition(battle.snapshot, 'enemyAdjacent', 'moosling')).toBe(Math.abs(x - 1) + Math.abs(y - 3) === 1);
+  });
+  it.each(['glutling', 'frostmolch', 'felsbock'] as const)('belässt %s im Nahkampf und macht Natur-Typ nicht pauschal zum Fernkämpfer', (actor) => {
+    const battle = new BattleEngine({ konstrukt: { x: 3, y: 3 } });
+    battle.reset(false, 10, [actor]); battle.runStep('ATTACK');
+    expect(battle.snapshot.enemy.hp).toBe(10);
+  });
   it('wendet artspezifische Basiswerte an und behält die gewählte Teamreihenfolge', () => {
     const battle = new BattleEngine({ moosling: { x: 4, y: 3 }, glutling: { x: 5, y: 2 } });
     battle.reset(true, 5, ['glutling', 'moosling']);

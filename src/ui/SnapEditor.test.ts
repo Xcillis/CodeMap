@@ -8,6 +8,15 @@ import { getLesson, WORLD_QUESTS } from '../gameplay/WorldQuests';
 import { LessonSession } from '../combat/LessonSession';
 
 describe('Echte Blockly-Verbindungen', () => {
+  it('erklärt am Angriffsblock die Reichweite des gerade programmierten Arkana', () => {
+    const workspace = new Blockly.Workspace();
+    try {
+      loadNodes(workspace, [{ kind: 'action', action: 'ATTACK' }], 'moosling');
+      expect(blockAtPath(workspace, '0')?.tooltip).toContain('Fernangriff bis zu 3 Felder');
+      loadNodes(workspace, [{ kind: 'action', action: 'ATTACK' }], 'glutling');
+      expect(blockAtPath(workspace, '0')?.tooltip).toContain('Nahkampf auf ein benachbartes Ziel');
+    } finally { workspace.dispose(); }
+  });
   it('erhält solange-Schleifen, ihre Rümpfe und Zustandsabfragen in beiden Sprachmodi', () => {
     const workspace = new Blockly.Workspace();
     try {
@@ -24,6 +33,7 @@ describe('Echte Blockly-Verbindungen', () => {
       expect(JSON.stringify(snapToolbox('glutling', 0, getLesson('q21-solangeweg').allowed))).toContain('cm_while');
       const palette = JSON.stringify(snapToolbox('frostmolch', 0, getLesson('q25-loeschen').allowed));
       expect(palette).toContain('cm_extinguish_ally'); expect(palette).not.toContain('cm_ignite');
+      expect(palette).not.toContain('cm_extinguish_enemy');
     } finally { workspace.dispose(); }
   });
   it('ignoriert lose und deaktivierte Blöcke sowie leere Startblöcke und erhält Entwürfe bei Textänderungen', () => {

@@ -1,6 +1,6 @@
 import * as Blockly from 'blockly/core';
 import * as German from 'blockly/msg/de';
-import { availableCommands, COMMAND_CATEGORIES, CONDITION_NAMES, learnedSkills } from '../combat/CommandCatalog';
+import { attackDescription, availableCommands, COMMAND_CATEGORIES, CONDITION_NAMES, learnedSkills } from '../combat/CommandCatalog';
 import { nodesToSource } from '../combat/DecisionProgram';
 import type { ArkanId, ConditionId, ProgramNode } from '../combat/types';
 import { registerDuplicateMenu } from './DuplicateBlock';
@@ -24,7 +24,7 @@ Blockly.defineBlocksWithJsonArray([
     return { type: definition.block, message0: action === 'ATTACK' ? '%1' : definition.label,
       ...(action === 'ATTACK' ? { args0: [{ type: 'field_label_serializable', name: 'ABILITY', text: 'Glutstoß' }] } : {}),
       previousStatement: 'Action', nextStatement: 'Action', colour: action === 'ATTACK' || action === 'IGNITE' ? '#b84b43' : isAbility(action) ? '#559168' : '#357bd0',
-      tooltip: action === 'TURN_LEFT' || action === 'TURN_RIGHT' ? 'Dreht auf demselben Feld um 90°. Jede Drehung ist eine eigene Aktion.' : action === 'MOVE_FORWARD' ? 'Ein Feld in Blickrichtung.' : action === 'MOVE_BACKWARD' ? 'Ein Feld rückwärts, ohne die Blickrichtung zu ändern.' : isAbility(action) ? ABILITIES[action].description : action === 'ATTACK' ? 'Artspezifischer Nahkampf auf ein benachbartes Ziel.' : action === 'WAIT' ? 'Wartet einen Schritt. Zustände und Abklingzeiten laufen weiter.' : action === 'MOVE_TOWARD' ? 'Ein Feld zum nächsten Gegner. Belegte Felder blockieren die Bewegung.' : 'Bewegt das ausgewählte Arkana genau ein Feld in diese Richtung.' };
+      tooltip: action === 'TURN_LEFT' || action === 'TURN_RIGHT' ? 'Dreht auf demselben Feld um 90°. Jede Drehung ist eine eigene Aktion.' : action === 'MOVE_FORWARD' ? 'Ein Feld in Blickrichtung.' : action === 'MOVE_BACKWARD' ? 'Ein Feld rückwärts, ohne die Blickrichtung zu ändern.' : isAbility(action) ? ABILITIES[action].description : action === 'ATTACK' ? 'Rankenhieb trifft bis zu 3 Felder weit. Glutstoß, Wasserstoß und Steinstoß treffen direkt benachbarte Ziele.' : action === 'WAIT' ? 'Wartet einen Schritt. Zustände und Abklingzeiten laufen weiter.' : action === 'MOVE_TOWARD' ? 'Ein Feld zum nächsten Gegner. Belegte Felder blockieren die Bewegung.' : 'Bewegt das ausgewählte Arkana genau ein Feld in diese Richtung.' };
   }),
   { type: 'cm_while', message0: 'solange %1', args0: [{ type: 'field_dropdown', name: 'CONDITION', options: Object.entries(CONDITION_NAMES).map(([id, name]) => [name, id]) }], message1: '%1', args1: [{ type: 'input_statement', name: 'BODY', check: 'Action' }], previousStatement: 'Action', nextStatement: 'Action', colour: '#d39b26', tooltip: 'Prüft vor jedem Durchlauf neu. Bei nein geht es unter der Schleife weiter; auch null Durchläufe sind möglich.' },
   { type: 'cm_repeat', message0: 'wiederhole %1 mal', args0: [{ type: 'field_number', name: 'COUNT', value: 3, min: 1, max: 6, precision: 1 }], message1: '%1', args1: [{ type: 'input_statement', name: 'BODY', check: 'Action' }], previousStatement: 'Action', nextStatement: 'Action', colour: '#d39b26', tooltip: 'Alle eingerasteten Befehle im Inneren werden wiederholt.' },
@@ -118,6 +118,7 @@ export function loadNodes(workspace: Blockly.Workspace, nodes: readonly ProgramN
 function labelAttacks(workspace: Blockly.Workspace, actor: ArkanId): void {
   for (const block of workspace.getAllBlocks(false)) if (block.type === 'cm_attack') {
     block.setFieldValue(actionLabel('ATTACK', actor), 'ABILITY'); block.setColour(actor === 'glutling' ? '#b84b43' : '#559168');
+    block.setTooltip(attackDescription(actor));
   }
 }
 

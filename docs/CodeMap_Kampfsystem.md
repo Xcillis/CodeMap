@@ -10,7 +10,7 @@ Jedes aktive Arkana erhält ein eigenes Block- oder Textprogramm. Glutling über
 | --- | --- | --- | --- |
 | Glutling / Feuer | Glutstoß, `flameStrike()` | 2 direkter Schaden; 3 bei Brand, dabei Brand verbrauchen | 1 Feld / keine |
 | Glutling / Feuer | Entzünden, `ignite()` | 1 sofortiger Schaden und drei Schrittenden mit je 1 Brandschaden | 3 Felder / 3 Schritte |
-| Moosling / Natur | Rankenhieb, `vineStrike()` | 1 direkter Schaden | 1 Feld / keine |
+| Moosling / Natur | Rankenhieb, `vineStrike()` | 1 direkter Schaden als Fernangriff | 3 Felder / keine |
 | Moosling / Natur | Rankenfessel, `vineSnare()` | Verhindert Bewegung während zwei gegnerischer Reaktionen; benachbarte Angriffe bleiben möglich | 3 Felder / 3 Schritte |
 | Moosling / Natur | Heilmoos, `healingMoss()` | Regeneriert über drei Schrittenden je 1 LP | 3 Felder / 3 Schritte |
 | Felsbock / Natur | Steinstoß, `stoneStrike()` | 1 direkter Schaden | 1 Feld / keine |
@@ -81,14 +81,16 @@ Der [Nutzerauftrag](CodeMap_Zustaende_Kombinationen.md) ist die Grundlage. Alle 
 | --- | --- | --- |
 | Ziel brennt durch Entzünden | Direkter Feuer-Nahkampf trifft erfolgreich in Reichweite 1 | 3 statt 2 Schaden; Brand wird vor dem Treffer entfernt, keine späteren Brandimpulse. Ein normaler Brandimpuls ist keine neue Anwendung. Die Quelle des Brands ist egal. |
 | Ziel wurde gekühlt | Noch einmal Kälte vor Ablauf der Kühlung | Kühlung wird durch Eingefroren ersetzt. Genau die nächste tatsächlich anstehende reguläre Aktion fällt aus, dann endet Frost. Keine automatische Entfernung bloß am Schrittende. |
-| Lebendes Ziel brennt | Passende löschende Wasserfähigkeit in Reichweite 3 | Brand endet sofort; spätere Brandimpulse entfallen. Getrennte Befehle für Gegner und Verbündete vermeiden versehentliche Zielwahl. |
+| Lebender Verbündeter brennt | Verbündeten löschen in Reichweite 3 | Brand endet sofort; spätere Brandimpulse entfallen. Bereits verlorene LP werden nicht geheilt. |
 | Flaches Wasser direkt in Blickrichtung | Gefrieren trifft diese Fläche | Wasser wird zu begehbarem Eis und bleibt bis zum Aufgabenreset vereist. Tiefes Wasser bleibt gesperrt. Die Reaktion gilt im Kampf und Rätsel identisch. |
 
 Frostmolch hat 5 LP, 1 Wasserstoß-Schaden und eine Kontrollrolle. `waterStrike()` ist sein normaler Nahkampf. `chill()` (Gefrieren) verursacht keinen direkten Schaden: Es kühlt den Gegner in Reichweite 3, sofern kein Wasserfeld direkt voraus vorrangig vereist wird. Kühlung beginnt mit 3 Schrittenden; das Ende des Anwendungsschritts zählt bereits mit. Ohne rechtzeitige zweite Anwendung endet sie; danach beginnt Kälte wieder bei 1/2. Gefrieren hat 1 Schritt Abklingzeit und ist im nächsten gemeinsamen Schritt erneut bereit.
 
 Die Teamreihenfolge bleibt maßgeblich. Ein durch zwei Teamzauber eingefrorener aktiver Gegner verliert seine unmittelbar folgende Reaktion. Ein passiver Gegner behält Frost, bis er tatsächlich handeln würde. Ein eingefrorenes Arkana verbraucht seinen nächsten vorgesehenen Programmbefehl ohne dessen Wirkung. Ein beendetes Programm ist keine ausfallende Aktion. Ausgeschaltete Wesen handeln weiterhin nicht. Bestehender Brand/Heilmoos ticken am gemeinsamen Schrittende unabhängig davon; Einfrieren erzeugt weder Schaden noch zusätzliche Zeit.
 
-`extinguishEnemy()` löscht den Gegner; `extinguishAlly()` wählt das lebende brennende Teammitglied mit dem niedrigsten LP-Anteil in Reichweite 3, einschließlich Frostmolch selbst. Bei Gleichstand gilt Teamreihenfolge. Beide haben 1 Schritt Abklingzeit. Ohne Brand, lebendes Ziel oder Reichweite verbraucht der Befehl nur seine Aktion, keine neue Abklingzeit. Ein gewöhnlicher Wasserstoß löscht nicht automatisch. In der Löschübung müssen Gegner UND Glutling nachweislich gelöscht werden; ein bloßer Sieg reicht nicht.
+`extinguishAlly()` wählt das lebende brennende Teammitglied mit dem niedrigsten LP-Anteil in Reichweite 3, einschließlich Frostmolch selbst. Bei Gleichstand gilt Teamreihenfolge. Die Abklingzeit beträgt 1 Schritt. Ohne Brand, lebendes Ziel oder Reichweite verbraucht der Befehl nur seine Aktion, keine neue Abklingzeit. Ein gewöhnlicher Wasserstoß löscht nicht automatisch. In Q25 beginnt nur Glutling mit Brand und 2 LP; es wartet, während Frostmolch den Brand beendet, und besiegt danach das passive Konstrukt. Ein Sieg ohne diese Schutzwirkung erfüllt die Aufgabe nicht. Der frühere Gegner-Löschbefehl wird nicht mehr angeboten oder ausgeführt. Alte Entwürfe bleiben lesbar und bekommen beim Ausführen einen Ersatzhinweis.
+
+Mooslings Rankenhieb verwendet die artspezifische Basisreichweite 3 bei weiterhin 1 Schaden. Gezählt wird die Summe waagerechter und senkrechter Felder, ohne diagonale Abkürzung. Moosling bleibt beim Fernangriff auf seinem Feld. Glutstoß, Wasserstoß, Steinstoß und gegnerischer Nahkampf behalten Reichweite 1. Die Abfrage `enemyAdjacent` fragt weiterhin ausschließlich direkte Nachbarschaft; sie wird durch Rankenhiebs Reichweite nicht umgedeutet.
 
 Neue Abfragen: `enemyAlive`, `enemyChilled`, `enemyFrozen`, `allyBurning`, `waterAhead`, `iceAhead`. Die letzten beiden beziehen sich auf das Feld direkt voraus. `pathAheadClear` erkennt Wasser als blockiert und Eis als begehbar, solange kein anderes Hindernis vorliegt. Palette und Parser verlangen erlernte, für die Aufgabe erlaubte und von der Art unterstützte Fähigkeiten. Alle Zauber stehen unter Kampf; Fragen unter Wahrnehmung. Statuszähler und Textmeldungen zeigen Kälte 1/2, Eingefroren und die tatsächliche ausgefallene Aktion.
 

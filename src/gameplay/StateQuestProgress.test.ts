@@ -7,6 +7,13 @@ import { LessonSession } from '../combat/LessonSession';
 import { QUEST_SOLUTIONS } from '../test/questSolutions';
 
 describe('Neue Schleifen und Zustände im bestehenden Abenteuer', () => {
+  it('bewahrt alte Q25-Abschlüsse, entfernt aber die ausgemusterte Gegner-Löschfähigkeit aus dem Lernstand', () => {
+    const campaign = new Campaign({ version: 2, worldVersion: 1, region: 'forest', introduced: true, completed: LESSON_IDS,
+      owned: [{ speciesId: 'glutling' }, { speciesId: 'frostmolch', learned: ['extinguishEnemy', 'extinguishAlly'] }] });
+    expect(campaign.snapshot.completed).toContain('q25-loeschen');
+    const learned = campaign.snapshot.owned.find((unit) => unit.speciesId === 'frostmolch')!.learned;
+    expect(learned).toContain('extinguishAlly'); expect(learned).not.toContain('extinguishEnemy');
+  });
   it('erhält alte Abschlüsse, verlangt den Fund und speichert neue Fähigkeiten und Erfolge ohne Reset', () => {
     const old = { version: 2, worldVersion: 1, region: 'forest', introduced: true, completed: LESSON_IDS.slice(0, 20),
       owned: [{ speciesId: 'glutling' }, { speciesId: 'moosling' }, { speciesId: 'felsbock' }], team: [instanceId('glutling')] };

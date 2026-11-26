@@ -54,9 +54,9 @@ Bei Erkundungsrätseln dürfen mehrere Programme zum Ziel führen. Wenn eine Pfl
 
 ## Offene Designfragen
 
-### Spielbarer Stand vom 15. November 2026
+### Spielbarer Stand vom 26. November 2026
 
-Glutling besitzt Glutstoß und erlernbares Entzünden mit Brandschaden. Moosling besitzt Rankenhieb und erlernt Rankenfessel und Heilmoos. Felsbock übernimmt die Tankrolle mit Steinpanzer und Deckung. Frostmolch ergänzt Wasserstoß, Kälteaufbau, Löschen und vereisbare Wasserflächen. Die erste aktive Rollenbegegnung verwendet zwei gesammelte Arkana mit getrennten Programmen. Die Werte und Freischaltquests stehen in [CodeMap_Kampfsystem.md](CodeMap_Kampfsystem.md). Weitere Arten und die unten genannten Typenvorteile bleiben spätere Schritte. Die Fähigkeitennamen hier sind eigene CodeMap-Bezeichnungen.
+Glutling besitzt Glutstoß und erlernbares Entzünden mit Brandschaden. Moosling besitzt Rankenhieb als Natur-Fernangriff mit 3 Feldern Reichweite und 1 Schaden; es erlernt Rankenfessel und Heilmoos und bleibt Unterstützung beziehungsweise Heiler. Felsbock übernimmt die Tankrolle mit Steinpanzer und Deckung. Frostmolch ergänzt Wasserstoß, Kälteaufbau, das Löschen brennender Verbündeter und vereisbare Wasserflächen. Gegner werden nicht gelöscht. Die erste aktive Rollenbegegnung verwendet zwei gesammelte Arkana mit getrennten Programmen. Die Werte und Freischaltquests stehen in [CodeMap_Kampfsystem.md](CodeMap_Kampfsystem.md). Weitere Arten und die unten genannten Typenvorteile bleiben spätere Schritte. Die Fähigkeitennamen hier sind eigene CodeMap-Bezeichnungen.
 
 - **Typenvorteile im Kampf.** Die früheren Vorschläge zu Schadensmultiplikatoren bleiben offen. Die Rollen und Fähigkeiten oben funktionieren als Grundlage für den ersten Prototyp.
 - **Balancing und Freischaltung.** Schadens- und Heilwerte, Abklingzeiten sowie die genaue Freischaltreihenfolge der Fähigkeiten sind noch offen.

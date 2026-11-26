@@ -258,7 +258,12 @@ export class BattleScene extends Phaser.Scene {
         const damage = units(frame.before).find((actor) => actor.id === target.id)!.hp - target.hp;
         const victim = this.visuals.get(target.id)!;
         victim.label.setText(this.actorLabel(target));
-        this.tweens.add({ targets: visual.root, x: visual.root.x + Math.sign(victim.root.x - visual.root.x) * 15, y: visual.root.y + Math.sign(victim.root.y - visual.root.y) * 15, duration: duration * .16, yoyo: true });
+        if (frame.actor === 'moosling') {
+          const vine = this.add.graphics().lineStyle(4, 0x79c968).lineBetween(visual.root.x, visual.root.y, victim.root.x, victim.root.y);
+          this.effects.add(vine);
+          this.tweens.add({ targets: vine, alpha: 0, duration: duration * .6 });
+          this.tweens.add({ targets: visual.root, scale: 1.08, duration: duration * .16, yoyo: true });
+        } else this.tweens.add({ targets: visual.root, x: visual.root.x + Math.sign(victim.root.x - visual.root.x) * 15, y: visual.root.y + Math.sign(victim.root.y - visual.root.y) * 15, duration: duration * .16, yoyo: true });
         this.tweens.add({ targets: victim.figure, alpha: .25, duration: duration * .12, repeat: 2, yoyo: true });
         const text = this.add.text(victim.root.x, victim.root.y - 20, `−${damage}`, { fontSize: '24px', color: '#ffe3a6', stroke: '#142c35', strokeThickness: 4 }).setOrigin(.5);
         this.effects.add(text); this.tweens.add({ targets: text, y: text.y - 40, alpha: 0, duration: duration * .7 });

@@ -57,7 +57,9 @@ Die Figuren besitzen jetzt eigene Idle- und Laufbilder aus dem [Animationspaket]
 
 ## Spielen und programmieren
 
-Glutlings Nahkampf heißt **Glutstoß** (`glutling.flameStrike()`), Mooslings **Rankenhieb** (`moosling.vineStrike()`). Alte `.attack()`-Programme bleiben gültig. Die Blockbeschriftung gehört zum ausgewählten Arkana; der Text nennt es ausdrücklich.
+Glutlings Nahkampf heißt **Glutstoß** (`glutling.flameStrike()`). Mooslings **Rankenhieb** (`moosling.vineStrike()`) ist ein Natur-Fernangriff mit **3 Feldern Reichweite und 1 Schaden**. Die Entfernung zählt waagerechte und senkrechte Felder; zwei Felder rechts und eines oben ergeben drei. Andere Basisangriffe behalten Reichweite 1. Alte `.attack()`-Programme bleiben gültig. Die Blockbeschriftung gehört zum ausgewählten Arkana; der Text nennt es ausdrücklich.
+
+In **Talas Löschübung (Q25)** schützt Frostmolch den brennenden Glutling: Glutling wartet, Frostmolch nutzt `extinguishAlly()`, danach kann Glutling angreifen. „Gegner löschen“ ist aus den verfügbaren Befehlen entfernt. Alte Entwürfe bleiben gespeichert und erhalten eine verständliche Fehlermeldung; abgeschlossene Quests bleiben abgeschlossen. Ein Spielstand-Reset ist nicht nötig.
 
 In jeder Quest stehen vier Grundbefehle bereit: **vorwärts, rückwärts, 90° links drehen und 90° rechts drehen**. Im Text heißen sie `glutling.moveForward()`, `glutling.moveBackward()`, `glutling.turnLeft()` und `glutling.turnRight()`. Alle Arkana starten mit Blick nach rechts. Der Pfeil unter der Figur und die Richtungsanzeige zeigen die aktuelle Blickrichtung. Rückwärtsgehen ändert sie nicht; Drehen bewegt die Figur nicht. Jede Drehung zählt als normale Aktion, auch für Gegner, Zustände und Abklingzeiten im Kampf. Die direkte WASD-/Touchbewegung in der Spielwelt bleibt bestehen. Angriff, Schleifen und Wahrnehmung erhalten weiterhin ihre eigenen Lernfreigaben.
 

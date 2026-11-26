@@ -2,7 +2,7 @@ import type { ActionFrame, ArkanId, BattleState, CombatAction, Combatant, GridPo
 import { ARKANA_SPECIES } from '../gameplay/ArkanaCatalog';
 import { actionMethod } from './ActionCatalog';
 import { facingOf, isTurn, movementDelta, turnFacing } from './Movement';
-import { ABILITIES, allies, castAbility, cooldownStep, expireControl, isAbility } from './Abilities';
+import { ABILITIES, allies, castAbility, cooldownStep, distance, expireControl, isAbility } from './Abilities';
 import { fireStrike, surfaceBlocks } from './StateReactions';
 import type { CombatEffect } from './types';
 
@@ -113,8 +113,9 @@ export class BattleEngine {
   }
 
   private attack(actor: Combatant, target: Combatant): void {
-    if (!this.areAdjacent(actor, target)) {
-      this.addLog(`${actor.name} ist noch außer Reichweite.`);
+    const range = actor.id === 'konstrukt' ? 1 : ARKANA_SPECIES[actor.id].basicAttack.range;
+    if (distance(actor, target) < 1 || distance(actor, target) > range) {
+      this.addLog(`${actor.name} ist noch außer Reichweite (maximal ${range} ${range === 1 ? 'Feld' : 'Felder'}).`);
       return;
     }
     const cover = target.coveredBy && allies(this.state).find((unit) => unit.id === target.coveredBy!.source && unit.hp > 0 && Math.abs(unit.x - target.x) + Math.abs(unit.y - target.y) <= 3);

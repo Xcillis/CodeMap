@@ -6,7 +6,7 @@ import { applyCold, extinguish, freezeSurface, surfaceAhead } from './StateReact
 export type AbilityAction = 'IGNITE' | 'VINE_SNARE' | 'HEALING_MOSS' | 'BARK_GUARD' | 'STONE_ARMOR' | 'COVER_ALLY' | 'CHILL' | 'EXTINGUISH_ENEMY' | 'EXTINGUISH_ALLY';
 export const ABILITIES: Record<AbilityAction, { skill: SkillId; role: CombatRole; range: number; cooldown: number; description: string }> = {
   CHILL: { skill: 'chill', role: 'support', range: 3, cooldown: 1, description: 'Wasser / Frost · Kühlt den Gegner für 3 Schrittenden. Erneute Kälte vor Ablauf ersetzt Kühlung durch Eingefroren: genau die nächste reguläre Aktion fällt aus. Flaches Wasser direkt voraus wird stattdessen dauerhaft für diese Aufgabe zu begehbarem Eis.' },
-  EXTINGUISH_ENEMY: { skill: 'extinguishEnemy', role: 'support', range: 3, cooldown: 1, description: 'Löscht den Brand des Gegners in Reichweite 3. Ohne Brand keine Wirkung und keine Abklingzeit.' },
+  EXTINGUISH_ENEMY: { skill: 'extinguishEnemy', role: 'support', range: 3, cooldown: 1, description: 'Veralteter Befehl ohne Wirkung. Nutze Verbündeten löschen, um ein brennendes Teammitglied zu schützen.' },
   EXTINGUISH_ALLY: { skill: 'extinguishAlly', role: 'support', range: 3, cooldown: 1, description: 'Löscht das brennende lebende Teammitglied mit dem niedrigsten LP-Anteil in Reichweite 3, einschließlich dir selbst. Bei Gleichstand gilt die Teamreihenfolge.' },
   STONE_ARMOR: { skill: 'stoneArmor', role: 'tank', range: 0, cooldown: 3, description: 'Natur / Fels · Fängt zwei Schritte lang pro Treffer bis zu 2 Schaden ab. Lenkt das Ziel des Gegners nicht um. Nach 3 Schritten wieder bereit.' },
   COVER_ALLY: { skill: 'coverAlly', role: 'tank', range: 3, cooldown: 3, description: 'Deckt zwei Schritte lang das andere lebende Arkana mit dem niedrigsten LP-Anteil in Reichweite 3 (bei Gleichstand Teamreihenfolge). Felsbock übernimmt dessen Treffer, solange es lebt und höchstens 3 Felder entfernt ist. Sein Steinpanzer kann den übernommenen Schaden abfangen. Nach 3 Schritten wieder bereit.' },
@@ -21,6 +21,8 @@ export const allies = partyMembers;
 
 /** Successful casts only: failed range/target checks neither consume cooldown nor overwrite existing effects. */
 export function castAbility(state: BattleState, actor: Combatant, action: AbilityAction, log: (text: string) => void): CombatEffect[] {
+  // Retain the old action identifier for saved drafts, but never extinguish an enemy.
+  if (action === 'EXTINGUISH_ENEMY') { log('Gegner löschen wird nicht mehr verwendet. Lösche den Brand eines Verbündeten.'); return []; }
   const rule = ABILITIES[action]; const source = actor.id as ArkanId;
   if ((actor.cooldowns?.[action] ?? 0) > 0) { log(`${actor.name}: Fähigkeit noch nicht bereit (${actor.cooldowns![action]} Schritte).`); return []; }
   const surface = surfaceAhead(actor, state.surfaces);
@@ -30,8 +32,8 @@ export function castAbility(state: BattleState, actor: Combatant, action: Abilit
     const text = 'Gefrieren: Flaches Wasser wird zu begehbarem Eis.'; log(text);
     return [{ kind: 'ice', source, target: actor.id, tile: { x: surface.x, y: surface.y }, amount: 1, text }];
   }
-  if (action === 'EXTINGUISH_ALLY' || action === 'EXTINGUISH_ENEMY') {
-    const target = action === 'EXTINGUISH_ENEMY' ? state.enemy : allies(state).filter((unit) => unit.hp > 0 && unit.burning && distance(actor, unit) <= rule.range).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+  if (action === 'EXTINGUISH_ALLY') {
+    const target = allies(state).filter((unit) => unit.hp > 0 && unit.burning && distance(actor, unit) <= rule.range).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
     if (!target || target.hp <= 0 || distance(actor, target) > rule.range || !extinguish(target)) { log('Löschen: Kein brennendes lebendes Ziel in Reichweite.'); return []; }
     actor.cooldowns ??= {}; actor.cooldowns[action] = rule.cooldown;
     const text = `${actor.name} löscht ${target.name}: Brand entfernt, weitere Brandimpulse entfallen.`; log(text);

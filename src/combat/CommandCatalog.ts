@@ -17,6 +17,11 @@ export const COMMAND_CATEGORIES: readonly { id: CommandCategory; label: string; 
   { id: 'flow', label: 'Ablauf', color: '#e1b64e' },
 ];
 
+export function attackDescription(actor: ArkanId): string {
+  const species = ARKANA_SPECIES[actor]; const attack = species.basicAttack;
+  return `${ARKANA_TYPES[attack.element].name} · ${attack.range > 1 ? `Fernangriff bis zu ${attack.range} Felder weit. Gezählt wird waagerecht und senkrecht, nicht diagonal.` : 'Nahkampf auf ein benachbartes Ziel.'} ${species.attack} Schaden.${attack.element === 'fire' ? ' Bei Brand: 3 Schaden (Testwert), Brand wird verbraucht.' : ''}`;
+}
+
 /** Species capabilities and training unlocks are deliberately separate. */
 export const ARKAN_SKILLS: Record<ArkanId, {
   supported: readonly SkillId[];
@@ -57,7 +62,7 @@ export const COMMANDS: readonly CommandDefinition[] = [
     requires: [ACTIONS[action].method], syntax: (actor) => `${actor}.${ACTIONS[action].method}()`,
     block: () => ({ kind: 'action', count: 1, action }),
   })),
-  { id: 'attack', category: 'combat', label: 'Angreifen', description: 'Ein Basisangriff auf einen direkt benachbarten Gegner. Der Schaden hängt von der Art ab.', requires: ['attack'], syntax: (actor) => `${actor}.attack()`, block: () => ({ kind: 'action', count: 1, action: 'ATTACK' }) },
+  { id: 'attack', category: 'combat', label: 'Angreifen', description: 'Ein Basisangriff. Reichweite und Schaden hängen von der Art ab.', requires: ['attack'], syntax: (actor) => `${actor}.attack()`, block: () => ({ kind: 'action', count: 1, action: 'ATTACK' }) },
   { id: 'condition', category: 'senses', label: 'Gegner direkt daneben?', description: 'Fragt, ob der Gegner direkt neben dir steht. Bei ja wird der dann-Teil ausgeführt, bei nein der sonst-Teil.', requires: ['enemyAdjacent', 'attack', 'moveTowardEnemy'], syntax: (actor) => `${actor}.enemyAdjacent`, block: () => ({ kind: 'condition', count: 1, whenTrue: 'ATTACK', whenFalse: 'MOVE_TOWARD' }) },
   { id: 'pathCondition', category: 'senses', label: 'Weg voraus frei?', description: 'Prüft das Feld in Blickrichtung. Stein, Kartenrand oder ein anderes Wesen bedeuten nein.', requires: ['pathAheadClear'], syntax: (actor) => `${actor}.pathAheadClear`, block: () => ({ kind: 'condition', condition: 'pathAheadClear', count: 1, whenTrue: 'MOVE_FORWARD', whenFalse: 'TURN_LEFT' }) },
   { id: 'repeat', category: 'flow', label: 'Wiederhole … mal', description: 'Führt die Befehle im Inneren 1 bis 6 Mal aus. Lege zum Beispiel einen Bewegungsbefehl hinein und wähle die Anzahl.', requires: ['repeat'], syntax: () => 'repeat(2, () => { … });', block: () => ({ kind: 'action', count: 2, action: 'MOVE_FORWARD' }) },
@@ -79,7 +84,7 @@ export function availableCommands(actor: ArkanId, mission: number, learned = lea
   return COMMANDS.filter((command) => command.requires.every((skill) => supported.includes(skill) && learned.includes(skill))).map((command) => command.id === 'while'
     ? { ...command, syntax: (id: ArkanId) => `while (${id}.${learned.includes('pathAheadClear') ? 'pathAheadClear' : learned.includes('enemyAlive') ? 'enemyAlive' : 'enemyAdjacent'}) {\n\n}` }
     : command.id === 'attack'
-    ? { ...command, label: actionLabel('ATTACK', actor), description: `${ARKANA_TYPES[ARKANA_SPECIES[actor].basicAttack.element].name} · Nahkampf auf ein benachbartes Ziel, ${ARKANA_SPECIES[actor].attack} Schaden.${ARKANA_SPECIES[actor].basicAttack.element === 'fire' ? ' Bei Brand: 3 Schaden (Testwert), Brand wird verbraucht.' : ''}`, syntax: (id) => `${id}.${actionMethod('ATTACK', id)}()` } : command);
+    ? { ...command, label: actionLabel('ATTACK', actor), description: attackDescription(actor), syntax: (id) => `${id}.${actionMethod('ATTACK', id)}()` } : command);
 }
 
 export function programCapabilityError(blocks: readonly ProgramBlock[], actor: ArkanId, mission: number): string | undefined {
@@ -99,6 +104,7 @@ export function nodesCapabilityError(nodes: readonly ProgramNode[], actor: Arkan
   };
   visit(nodes);
   for (const skill of required) {
+    if (skill === 'extinguishEnemy') return 'Gegner löschen wird nicht mehr verwendet. Ersetze den alten Befehl durch frostmolch.extinguishAlly(), um einen brennenden Verbündeten zu schützen.';
     if (actor === 'moosling' && skill === 'barkGuard') return 'Rindenwacht ist für Moosling nicht mehr freigegeben. Entferne diesen alten Befehl; Moosling nutzt Rankenfessel und Heilmoos. Schutz übernimmt Felsbock.';
     if (!supported.includes(skill) || !learned.includes(skill)) return `${actor}: „${skill}“ ist hier noch nicht gelernt oder für diese Aufgabe nicht freigegeben.`;
   }

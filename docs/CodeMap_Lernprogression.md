@@ -101,6 +101,6 @@ Die Zustandsreihen sind davon unabhängige Erweiterungen:
 - Q23 nach Q14 bei Brann: Entzünden vorbereitet, Glutstoß nutzt Brand und verbraucht ihn. Die Reihenfolge wird konkret erprobt.
 - Q24 nach Q13 bei Neria, Frostmolch selbst gefunden: zwei Kälteanwendungen bauen Einfrieren auf. Nachgewiesen wird die tatsächlich ausgefallene reguläre Aktion.
 - Q26 nach Q24 bei Neria: dieselbe Fähigkeit verändert Wasserflächen. Erst vereisen, dann gehen. Eine Befehlsfolge oder bekannte Wiederholung ist zulässig.
-- Q25 nach Q24, Q08 und Q14 bei Tala: Löschen mit passender Zielwahl im Zweierteam. Brand am Gegner und an Glutling muss tatsächlich entfernt werden.
+- Q25 nach Q24, Q08 und Q14 bei Tala: Einen Verbündeten durch Löschen schützen. Glutling beginnt brennend mit 2 LP, wartet auf Frostmolchs Löschaktion und greift danach an. Brand muss tatsächlich von Glutling entfernt werden; der Gegner ist kein Löschziel.
 
 Begriffe und Beispiele werden erst nach den passenden Erfolgen ins Charakterfenster übernommen. Erstaufgaben führen keine ungelehrten Fachwörter als Voraussetzung ein. Eigene Blöcke und Variablen bleiben spätere Lernschritte im Dorf; sie sind hier noch nicht implementiert.
