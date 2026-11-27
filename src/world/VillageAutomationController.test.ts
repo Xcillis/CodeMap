@@ -7,6 +7,7 @@ import { villageBlocked } from './VillageLayout';
 import { VILLAGE_JOB_IDS, getVillageJob, type VillageJobId, type VillageProgress } from '../gameplay/VillageJobs';
 import { VILLAGE_SOLUTIONS } from '../test/villageSolutions';
 import { deliveredFlourCount } from './VillageWorksiteLayout';
+import type { VillageRunView } from '../gameplay/VillageJobSession';
 
 afterEach(() => gameEvents.removeAllListeners());
 function fixture(id: VillageJobId) {
@@ -25,6 +26,16 @@ function fixture(id: VillageJobId) {
   return { controller, player, frame, pump, finish, viewport, progress };
 }
 describe('Sichtbare Dorfautomatisierung mit bestätigter Bewegung', () => {
+  it('veröffentlicht die fehlerhafte Bedingungszeile und den neuen Quelltext auch nach Syntaxfehlern', () => {
+    const f = fixture('v04-lanterns'); const views: VillageRunView[] = [];
+    gameEvents.on('village-updated', (view: VillageRunView) => views.push(view));
+    const source = 'let n = 0;\nwhile (n < 1) {\n if (hero.lanternOff) {}\n n++;\n}';
+    gameEvents.emit('village-command', 'run', source); f.pump(() => f.controller.session?.status === 'error');
+    expect(views.at(-1)).toMatchObject({ source, status: 'error', line: 3, feedback: { line: 3 } });
+    gameEvents.emit('village-command', 'run', 'while (');
+    expect(views.at(-1)).toMatchObject({ source: 'while (', status: 'error' });
+    expect(views.at(-1)?.feedback?.cause).toBeTruthy(); expect(f.finish).not.toHaveBeenCalled(); f.controller.destroy();
+  });
   it.each(VILLAGE_JOB_IDS)('läuft %s mit derselben Kollisionsprüfung wie die Welt und bestätigt alle Situationen', (id) => {
     const f = fixture(id); const initial = { x: f.player.x, y: f.player.y };
     gameEvents.emit('village-command', 'run', VILLAGE_SOLUTIONS[id]);

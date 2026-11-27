@@ -18,6 +18,9 @@ import { runeProgress } from '../combat/PuzzlePresentation';
 import { QuestCompletionView } from './QuestCompletionView';
 import { QuestBriefingView } from './QuestBriefingView';
 import { arkanaPortrait } from './ArkanaPortrait';
+import { ProgramFeedbackView, selectSourceLine } from './ProgramFeedbackView';
+import { programFeedback } from '../programming/ProgramFeedback';
+import { encounterFeedback } from './EncounterFeedback';
 
 type EditorMode = 'blocks' | 'text';
 
@@ -46,8 +49,17 @@ export class GameUi {
   private activeFrame?: ActionFrame<EncounterState>;
   private presentation?: EncounterPresentation;
   private skills?: Partial<Record<ArkanId, readonly SkillId[]>>;
+  private failureActor?: ArkanId;
+  private readonly failure = new ProgramFeedbackView('battle-failure', (line) => {
+    if (this.failureActor) this.selectActor(this.failureActor);
+    const map = compileActionPlan(this.text.value, this.selectedActor).sourceMap;
+    const path = Object.keys(map ?? {}).find((key) => map![key] === line);
+    if (this.editorMode === 'blocks' && path) { this.snap?.showPath(path); return; }
+    this.setMode('text'); selectSourceLine(this.text, line);
+  });
 
   constructor() {
+    this.el('battle-card').querySelector('.battle-header')!.after(this.failure.element);
     this.drag = new ProgramDrag(this.panel, this.el('program-drop-area'), () => [], (item) => {
       if (item.kind === 'command' && this.editorMode === 'text') this.insertTextCommand(item.command);
     });
@@ -115,7 +127,7 @@ export class GameUi {
     this.click('battle-pause', () => gameEvents.emit('battle-pause'));
     this.el<HTMLSelectElement>('battle-speed').addEventListener('change', (event) => gameEvents.emit('battle-speed', Number((event.target as HTMLSelectElement).value)));
     this.text.addEventListener('scroll', () => this.highlightLine());
-    this.click('battle-restart', () => gameEvents.emit('battle-restart'));
+    this.click('battle-restart', () => { this.failure.clear(); gameEvents.emit('battle-restart'); });
     this.click('battle-next-mission', () => gameEvents.emit('battle-next-mission'));
     this.click('battle-exit', () => gameEvents.emit('battle-exit'));
     this.click('editor-expand', () => this.setExpanded(!this.panel.classList.contains('editor-expanded')));
@@ -174,6 +186,7 @@ export class GameUi {
   }
 
   private open(programs: ProgramSources, mission: number | string, skills?: Partial<Record<ArkanId, readonly SkillId[]>>, presentation?: EncounterPresentation): void {
+    this.failure.clear(); this.failureActor = undefined;
     const continued = !this.panel.hidden;
     if (continued) this.capture();
     this.setExpanded(false);
@@ -228,7 +241,7 @@ export class GameUi {
     if (!loading && mode === this.editorMode) return;
     if (!loading) this.capture();
     const parsed = compileActionPlan(this.text.value, this.selectedActor);
-    if (mode === 'blocks' && !parsed.nodes) { this.feedback.textContent = parsed.error ?? 'Ungültiger Text.'; return; }
+    if (mode === 'blocks' && !parsed.nodes) { this.showError(parsed.error ?? 'Ungültiger Text.', this.selectedActor); return; }
     this.editorMode = mode;
     this.el('block-editor').hidden = mode !== 'blocks'; this.text.hidden = mode !== 'text';
     this.el('editor-columns').classList.toggle('snap-mode', mode === 'blocks');
@@ -270,7 +283,12 @@ export class GameUi {
     if (this.playbackState !== 'idle') return;
     this.capture();
     const blockError = Object.keys(this.sources).map((actor) => this.blockErrors[`${this.mission}:${actor}`]).find(Boolean);
-    if (blockError) { this.feedback.textContent = blockError; return; }
+    if (blockError) { this.showError(blockError); return; }
+    for (const actor of Object.keys(this.sources).filter(isArkanId)) {
+      const parsed = compileActionPlan(this.sources[actor] ?? '', actor);
+      if (parsed.error) { this.showError(parsed.error, actor); return; }
+    }
+    this.failure.clear();
     gameEvents.emit(event, { ...this.sources });
   }
 
@@ -322,6 +340,9 @@ export class GameUi {
       setLearningText(this.el('lesson-trial'), runes.kind === 'safeguards' ? runes.summary : `${runes.summary}. Innen bearbeitest du eine Reihe; außen wiederholst du den ganzen Reihenablauf.`);
     }
     setLearningText(this.feedback, feedback); this.el('battle-round').textContent = String(state.tick);
+    const failure = encounterFeedback(state, feedback, this.presentation?.hints[0]);
+    if (failure) { this.failureActor = this.activeFrame?.actor !== 'konstrukt' ? this.activeFrame?.actor : undefined; this.failure.show(failure); }
+    else this.failure.clear();
     this.el('battle-orientation').textContent = partyMembers(state).map((unit) => `${unit.name}: ${FACING_LABELS[facingOf(unit)]}`).join(' · ');
     const intent = intentLabel(state); this.el('battle-intent').textContent = intent; this.el('battle-intent').hidden = !intent;
     const descriptions = [...partyMembers(state), state.enemy].filter((unit) => Boolean(unit)).flatMap((unit) => {
@@ -349,9 +370,16 @@ export class GameUi {
   private skillsFor(actor: ArkanId): readonly SkillId[] | undefined { return this.skills ? this.skills[actor] ?? [] : undefined; }
   private get catalogMission(): number { return typeof this.mission === 'number' ? this.mission : 0; }
   private programChanged(): void {
+    this.failure.clear();
     this.completion.clear();
     this.activeFrame = undefined; this.showTrace();
     this.el<HTMLButtonElement>('battle-step').disabled = false;
+  }
+  private showError(message: string, actor?: ArkanId): void {
+    this.feedback.textContent = message; this.failureActor = actor;
+    const feedback = programFeedback(message);
+    if (actor) feedback.cause = `${ARKANA_SPECIES[actor].name}: ${feedback.cause}`;
+    this.failure.show(feedback);
   }
   private applyPlaybackState(): void {
     const locked = this.playbackState !== 'idle';

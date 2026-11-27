@@ -215,4 +215,8 @@ export class SnapEditor {
   closeTransientUi(): void { this.workspace.hideChaff(true); }
   setReadOnly(readOnly: boolean): void { this.workspace.setIsReadOnly(readOnly); }
   highlight(path?: string): void { this.workspace.highlightBlock(path ? blockAtPath(this.workspace, path)?.id ?? null : null); }
+  showPath(path: string): void {
+    const block = blockAtPath(this.workspace, path); if (!block) return;
+    this.closeTransientUi(); this.workspace.highlightBlock(block.id); this.workspace.centerOnBlock(block.id);
+  }
 }

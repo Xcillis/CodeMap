@@ -40,6 +40,7 @@ vi.mock('./SnapEditor', () => ({ SnapEditor: class {
   closeTransientUi() { this.popupsClosed++; }
   setReadOnly(readOnly: boolean) { this.readOnly = readOnly; }
   highlight(path?: string) { this.highlightedPath = path; }
+  showPath(path: string) { this.highlightedPath = path; }
   mutate(nodes: ProgramNode[], loose = false) { this.nodes = nodes; this.loose = loose; this.changed(); }
 } }));
 
@@ -53,6 +54,26 @@ beforeEach(() => {
   document.body.innerHTML = readFileSync('index.html', 'utf8'); new GameUi();
 });
 afterEach(() => vi.useRealTimers());
+
+it('zeigt Syntaxfehler vor dem Arkana-Editor und navigiert zur betroffenen Textzeile', () => {
+  gameEvents.emit('battle-opened', missionPrograms(1), 1); click('text-mode'); type('moosling.moveForward();\nmoosling.unknown();');
+  const submitted = vi.fn(); gameEvents.on('battle-run-program', submitted); click('battle-run-program');
+  expect(submitted).not.toHaveBeenCalled();
+  const failure = document.getElementById('battle-failure')!;
+  expect(failure.hidden).toBe(false); expect(failure.textContent).toContain('Nächster Schritt:');
+  expect(failure.previousElementSibling?.className).toBe('battle-header');
+  failure.querySelector('button')!.click();
+  expect(text().value.slice(text().selectionStart, text().selectionEnd)).toBe('moosling.unknown();');
+  type('moosling.moveForward();'); expect(failure.hidden).toBe(true);
+});
+
+it('macht unerreichte Arkana-Ziele oberhalb des Editors sichtbar', () => {
+  gameEvents.emit('battle-opened', missionPrograms(1), 1);
+  gameEvents.emit('battle-updated', new BattleSession(1).snapshot, 'Programm beendet. Das Ziel ist noch nicht erreicht.');
+  expect(document.getElementById('battle-failure')?.hidden).toBe(false);
+  expect(document.getElementById('battle-failure')?.textContent).toContain('Ziel ist noch nicht erreicht');
+  click('battle-restart'); expect(document.getElementById('battle-failure')?.hidden).toBe(true);
+});
 
 it('ändert den DOM-Hinweis nur bei neuem Text, auch wenn identische Meldungen pro Frame eintreffen', () => {
   const hint = document.getElementById('interaction-hint')!;

@@ -7,6 +7,8 @@ import { HeroBlockEditor } from './HeroBlockEditor';
 import { playerNodesSource } from './HeroBlocks';
 import type { VillageCommand } from '../world/VillageAutomationController';
 import { setLearningText } from './LearningText';
+import { programFeedback } from '../programming/ProgramFeedback';
+import { ProgramFeedbackView, selectSourceLine } from './ProgramFeedbackView';
 
 const descriptions: Record<string, string> = {
   pickUpFlour: 'Einen Mehlsack im Lager aufnehmen. Du kannst nur einen tragen.', deliverFlour: 'Den getragenen Mehlsack an der Bäckerei ablegen.',
@@ -29,6 +31,10 @@ export class VillageAutomationUi {
   private blocks?: HeroBlockEditor;
   private blockError?: string;
   private loadingBlocks = false;
+  private readonly failure = new ProgramFeedbackView('village-failure', (line) => {
+    if (this.mode === 'blocks' && this.blocks?.showLine(this.source.value, line)) return;
+    this.setMode('text'); selectSourceLine(this.source, line);
+  });
   constructor() {
     this.panel = document.createElement('section'); this.panel.id = 'village-editor'; this.panel.hidden = true;
     this.panel.setAttribute('role', 'region'); this.panel.setAttribute('aria-label', 'Eigene Spielfigur programmieren');
@@ -49,13 +55,14 @@ export class VillageAutomationUi {
       <p id="village-progress"></p><p id="village-message" role="status"></p>
       <footer class="village-controls"><button id="village-run" type="button">Programm ausführen</button><button id="village-step" type="button">Nächster Schritt</button><button id="village-pause" type="button">Pause</button><button id="village-stop" type="button">Stopp</button><button id="village-reset" type="button">Zurücksetzen</button></footer>`;
     (document.getElementById('app') ?? document.body).append(this.panel);
+    this.el('village-editing').before(this.failure.element);
     this.source = this.el<HTMLTextAreaElement>('village-source');
     for (const [id, command] of [['village-run', 'run'], ['village-step', 'step'], ['village-stop', 'stop'], ['village-reset', 'reset'], ['village-close', 'close']] as const) this.el(id).addEventListener('click', () => this.command(command));
     this.el('village-pause').addEventListener('click', () => this.command(this.view?.status === 'paused' || this.view?.transitionPaused ? 'resume' : 'pause'));
     this.el('village-mode-blocks').addEventListener('click', () => this.setMode('blocks'));
     this.el('village-mode-text').addEventListener('click', () => this.setMode('text'));
     this.el('village-minimize').addEventListener('click', () => { this.el<HTMLDetailsElement>('village-goals').open = false; if (this.mode === 'text') this.source.focus(); this.layout(); });
-    this.source.addEventListener('input', () => this.save());
+    this.source.addEventListener('input', () => { this.clearFailure(); this.save(); });
     this.panel.addEventListener('toggle', () => this.layout(), true);
     gameEvents.on('village-job-opened', (id: VillageJobId, source: string) => this.open(id, source));
     gameEvents.on('village-updated', (view: VillageRunView) => this.render(view));
@@ -78,6 +85,7 @@ export class VillageAutomationUi {
     const job = getVillageJob(id); this.returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
     this.id = id; this.panel.hidden = false; document.body.classList.add('village-programming'); this.source.value = source;
     this.view = undefined; this.blockError = undefined; this.panel.classList.remove('is-running'); this.el('village-editing').hidden = false;
+    this.clearFailure();
     this.el('village-title').textContent = job.title; this.el('village-number').textContent = String(VILLAGE_JOB_IDS.indexOf(id) + 1);
     for (const [element, text] of [['village-objective', job.objective], ['village-intro', job.introduction], ['village-hint', job.hint]] as const) setLearningText(this.el(element), text);
     this.el<HTMLDetailsElement>('village-goals').open = true; this.el('village-success').hidden = true; this.library(id);
@@ -88,22 +96,23 @@ export class VillageAutomationUi {
   private save(): void { if (this.id) saveProgramDraft(`village:${this.id}`, 'hero', this.source.value); }
   private syncBlocks(): boolean {
     if (!this.blocks || this.mode !== 'blocks' || this.loadingBlocks) return true;
+    const hadError = Boolean(this.blockError);
     try {
       const generated = this.blocks.source(); const parsed = compilePlayerProgram(generated);
       if (parsed.error) throw new Error(parsed.error);
       const original = compilePlayerProgram(this.source.value);
-      if (original.error || playerNodesSource(original.nodes!) !== playerNodesSource(parsed.nodes!)) this.source.value = generated;
-      this.blockError = undefined; this.save();
+      if (original.error || playerNodesSource(original.nodes!) !== playerNodesSource(parsed.nodes!)) { this.source.value = generated; this.clearFailure(); }
+      this.blockError = undefined; if (hadError) this.clearFailure(); this.save();
       return true;
     } catch (error) { this.blockError = error instanceof Error ? error.message : 'Das Blockprogramm ist unvollständig.'; return false; }
     finally { saveProgress({ blockWorkspaces: { ...loadProgress().blockWorkspaces, [this.key()]: this.blocks.save(this.source.value) } }); }
   }
   private setMode(mode: 'blocks' | 'text'): void {
     if (!this.id || this.view?.status === 'running' || this.view?.status === 'paused') return;
-    if (this.mode === 'blocks' && !this.syncBlocks()) { this.el('village-message').textContent = this.blockError!; return; }
+    if (this.mode === 'blocks' && !this.syncBlocks()) { this.showError(this.blockError!); return; }
     if (mode === 'blocks') {
       const parsed = compilePlayerProgram(this.source.value);
-      if (parsed.error) { this.el('village-message').textContent = `Wechsel noch nicht möglich: ${parsed.error} Dein Text bleibt erhalten.`; return; }
+      if (parsed.error) { this.showError(`Wechsel noch nicht möglich: ${parsed.error} Dein Text bleibt erhalten.`); return; }
       this.el('village-blocks').hidden = false; this.el('village-text').hidden = true;
       this.loadingBlocks = true;
       try {
@@ -113,7 +122,7 @@ export class VillageAutomationUi {
         });
         this.blocks.load(this.id, this.source.value, loadProgress().blockWorkspaces[this.key()]);
       } catch (error) {
-        this.el('village-message').textContent = error instanceof Error ? error.message : 'Blockeditor konnte nicht geöffnet werden.';
+        this.showError(error instanceof Error ? error.message : 'Blockeditor konnte nicht geöffnet werden.');
         this.el('village-blocks').hidden = true; this.el('village-text').hidden = false; this.mode = 'text'; return;
       } finally { this.loadingBlocks = false; }
     } else { this.blocks?.closeTransientUi(); this.el('village-blocks').hidden = true; this.el('village-text').hidden = false; }
@@ -123,9 +132,10 @@ export class VillageAutomationUi {
     saveProgress({ editorMode: mode }); this.save(); this.layout();
   }
   private command(command: VillageCommand): void {
-    if (['run', 'step'].includes(command) && !this.syncBlocks()) { this.el('village-message').textContent = this.blockError!; return; }
+    if (['run', 'step'].includes(command) && !this.syncBlocks()) { this.showError(this.blockError!); return; }
     if (command === 'close') this.syncBlocks();
     this.save();
+    if (command === 'run' || command === 'reset') this.clearFailure();
     if (command === 'run' || command === 'step') this.el<HTMLDetailsElement>('village-goals').open = false;
     gameEvents.emit('village-command', command, this.source.value); this.layout();
   }
@@ -159,7 +169,11 @@ export class VillageAutomationUi {
     if (view.finalSuccess) setLearningText(this.el('village-reward'), job.reward);
     for (const button of Array.from(this.el('village-commands').querySelectorAll<HTMLButtonElement>('button'))) button.disabled = executing;
     if (changedLayout) this.el(executing ? 'village-stop' : 'village-run').focus();
+    if (view.status === 'error' || view.status === 'incomplete') this.failure.show(view.feedback ?? programFeedback(view.message, view.line));
+    else this.clearFailure();
   }
+  private showError(message: string): void { this.el('village-message').textContent = message; this.failure.show(programFeedback(message)); }
+  private clearFailure(): void { this.failure.clear(); this.blocks?.clearHighlight(); }
   private library(id: VillageJobId): void {
     const job = getVillageJob(id); const parent = this.el('village-commands'); parent.replaceChildren();
     const entries: [string, string][] = [[`let ${job.counter} = 0;`, 'Eine Variable anlegen und mit 0 beginnen.'], [`${job.counter} += 1;`, 'Den Zähler um 1 erhöhen: entspricht „ändere … um 1“.']];
@@ -181,7 +195,7 @@ export class VillageAutomationUi {
       const code = document.createElement('code'); code.textContent = syntax; const detail = document.createElement('span'); detail.textContent = description;
       button.append(code, detail); button.addEventListener('click', () => {
         const start = this.source.selectionStart; const end = this.source.selectionEnd;
-        this.source.setRangeText(syntax + '\n', start, end, 'end'); this.save(); this.source.focus();
+        this.source.setRangeText(syntax + '\n', start, end, 'end'); this.clearFailure(); this.save(); this.source.focus();
       }); groups.get(category)!.append(button);
     }
   }

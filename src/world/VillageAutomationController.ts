@@ -59,7 +59,10 @@ export class VillageAutomationController {
   private begin(source: string, trial: number, single: boolean): void {
     if (!this.session || typeof source !== 'string') return;
     const next = new VillageJobSession(this.session.id, trial);
-    if (!next.start(source)) { this.transitionMs = 0; this.session.fail(next.message); this.path = []; this.body.setVelocity(0, 0); return; }
+    if (!next.start(source)) {
+      this.session.stop(); this.session = next; this.source = source; this.transitionMs = 0; this.transitionPaused = false;
+      this.condition = undefined; this.path = []; this.single = false; this.body.setVelocity(0, 0); return;
+    }
     if (trial === 0) this.passed = 0;
     this.source = source; this.session = next; this.rewind(); this.single = single; this.stepMode = single;
     if (single) this.session.pause();
@@ -131,7 +134,7 @@ export class VillageAutomationController {
   }
   private publish(): void {
     const s = this.session; if (!s) return;
-    const view: VillageRunView = { id: s.id, source: this.source, status: s.status, message: s.message, line: s.current?.line ?? 0, step: s.steps, variables: s.variables,
+    const view: VillageRunView = { id: s.id, source: this.source, status: s.status, message: s.message, feedback: s.feedback, line: s.feedback?.line ?? s.current?.line ?? 0, step: s.steps, variables: s.variables,
       condition: this.condition, carried: s.carried, progress: s.progress, required: s.required, trial: s.trial + 1, passed: this.passed,
       finalSuccess: s.status === 'success' && this.passed === s.job.trials, moving: this.path.length > 0 && (s.status === 'running' || this.single), transitioning: this.transitionMs > 0, transitionPaused: this.transitionPaused };
     gameEvents.emit('village-updated', view);

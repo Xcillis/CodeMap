@@ -13,6 +13,8 @@ export class PlayerRunner {
   private readonly iterator: Generator<PlayerStep>;
   private currentScope = this.root;
   private finished = false;
+  private activeLine = 0;
+  errorLine?: number;
   error?: string;
   readonly metrics = { whileTrue: 0, whileFalse: 0, ifTrue: 0, ifFalse: 0 };
   constructor(nodes: readonly PlayerNode[], private readonly query: (name: HeroQuery) => PlayerValue) { this.iterator = this.execute(nodes, this.root); }
@@ -27,7 +29,10 @@ export class PlayerRunner {
   next(): PlayerStep | undefined {
     if (this.finished) return;
     try { const step = this.iterator.next(); this.finished = Boolean(step.done); return step.done ? undefined : step.value; }
-    catch (error) { this.finished = true; this.error = error instanceof Error ? error.message : 'Ausführung fehlgeschlagen.'; return; }
+    catch (error) {
+      this.finished = true; this.errorLine = this.activeLine;
+      this.error = `Zeile ${this.activeLine}: ${error instanceof Error ? error.message : 'Ausführung fehlgeschlagen.'}`; return;
+    }
   }
   private owner(scope: Scope, name: string): Scope {
     if (scope.values.has(name)) return scope;
@@ -64,31 +69,31 @@ export class PlayerRunner {
   private boolean(value: PlayerValue): boolean { if (typeof value !== 'boolean') throw new Error('Eine Bedingung muss wahr oder falsch sein. Vergleiche zum Beispiel geliefert < benoetigt.'); return value; }
   private *execute(nodes: readonly PlayerNode[], scope: Scope): Generator<PlayerStep> {
     for (const node of nodes) {
+      this.activeLine = node.line;
       const error = this.budget.control(); if (error) throw new Error(error);
       this.currentScope = scope;
-      try {
-        if (node.kind === 'let' || node.kind === 'assign') {
-          const value = this.evaluate(node.value, scope);
-          if (node.kind === 'let' && scope.values.has(node.name)) throw new Error(`„${node.name}“ wurde hier bereits mit let deklariert.`);
-          (node.kind === 'let' ? scope : this.owner(scope, node.name)).values.set(node.name, value);
-          yield { kind: 'variable', name: node.name, value, line: node.line, declaration: node.kind === 'let' };
-        } else if (node.kind === 'action') {
-          const actionError = this.budget.action(); if (actionError) throw new Error(actionError);
-          yield { kind: 'action', method: node.method, args: node.args.map((arg) => this.evaluate(arg, scope)), line: node.line };
-        } else if (node.kind === 'if') {
-          const value = this.boolean(this.evaluate(node.condition, scope)); this.metrics[value ? 'ifTrue' : 'ifFalse']++;
-          yield { kind: 'condition', control: 'if', text: node.text, value, line: node.line };
-          yield* this.execute(value ? node.then : node.otherwise, { values: new Map(), parent: scope });
-        } else {
-          while (true) {
-            const loopError = this.budget.control(); if (loopError) throw new Error(loopError);
-            this.currentScope = scope; const value = this.boolean(this.evaluate(node.condition, scope)); this.metrics[value ? 'whileTrue' : 'whileFalse']++;
-            yield { kind: 'condition', control: 'while', text: node.text, value, line: node.line };
-            if (!value) break;
-            yield* this.execute(node.body, { values: new Map(), parent: scope });
-          }
+      if (node.kind === 'let' || node.kind === 'assign') {
+        const value = this.evaluate(node.value, scope);
+        if (node.kind === 'let' && scope.values.has(node.name)) throw new Error(`„${node.name}“ wurde hier bereits mit let deklariert.`);
+        (node.kind === 'let' ? scope : this.owner(scope, node.name)).values.set(node.name, value);
+        yield { kind: 'variable', name: node.name, value, line: node.line, declaration: node.kind === 'let' };
+      } else if (node.kind === 'action') {
+        const actionError = this.budget.action(); if (actionError) throw new Error(actionError);
+        yield { kind: 'action', method: node.method, args: node.args.map((arg) => this.evaluate(arg, scope)), line: node.line };
+      } else if (node.kind === 'if') {
+        const value = this.boolean(this.evaluate(node.condition, scope)); this.metrics[value ? 'ifTrue' : 'ifFalse']++;
+        yield { kind: 'condition', control: 'if', text: node.text, value, line: node.line };
+        yield* this.execute(value ? node.then : node.otherwise, { values: new Map(), parent: scope });
+      } else {
+        while (true) {
+          this.activeLine = node.line;
+          const loopError = this.budget.control(); if (loopError) throw new Error(loopError);
+          this.currentScope = scope; const value = this.boolean(this.evaluate(node.condition, scope)); this.metrics[value ? 'whileTrue' : 'whileFalse']++;
+          yield { kind: 'condition', control: 'while', text: node.text, value, line: node.line };
+          if (!value) break;
+          yield* this.execute(node.body, { values: new Map(), parent: scope });
         }
-      } catch (error) { throw new Error(`Zeile ${node.line}: ${error instanceof Error ? error.message : 'Ausführung fehlgeschlagen.'}`); }
+      }
     }
     this.currentScope = scope.parent ?? scope;
   }

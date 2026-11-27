@@ -1,7 +1,7 @@
 import * as Blockly from 'blockly/core';
 import { compilePlayerProgram } from '../programming/PlayerProgram';
 import type { VillageJobId } from '../gameplay/VillageJobs';
-import { heroBlockColor, heroToolbox, heroVariables, heroWorkspaceSource, mergeHeroWorkspace } from './HeroBlocks';
+import { heroBlockAtLine, heroBlockColor, heroToolbox, heroVariables, heroWorkspaceSource, mergeHeroWorkspace } from './HeroBlocks';
 import { categoryColorsNeedRefresh, enforceBlockCategoryColors } from './BlockCategoryColors';
 
 /** Shares Blockly, drag/snap, variable menus and serialization with the Arkana editor. */
@@ -41,5 +41,11 @@ export class HeroBlockEditor {
   save(source: string): string { return JSON.stringify({ ...Blockly.serialization.workspaces.save(this.workspace), cmHeroSource: source }); }
   resize(): void { enforceBlockCategoryColors(this.workspace, heroBlockColor); Blockly.svgResize(this.workspace); }
   closeTransientUi(): void { this.workspace.hideChaff(true); }
+  showLine(source: string, line: number): boolean {
+    const parsed = compilePlayerProgram(source); if (!parsed.nodes) return false;
+    const block = heroBlockAtLine(this.workspace, parsed.nodes, line); if (!block) return false;
+    this.closeTransientUi(); this.workspace.highlightBlock(block.id); this.workspace.centerOnBlock(block.id); return true;
+  }
+  clearHighlight(): void { this.workspace.highlightBlock(null); }
   destroy(): void { this.workspace.dispose(); }
 }

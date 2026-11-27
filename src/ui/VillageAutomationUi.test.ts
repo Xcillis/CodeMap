@@ -11,7 +11,7 @@ vi.mock('./HeroBlockEditor', () => ({ HeroBlockEditor: class {
   load(_id: string, source: string) { blocks.source = source; blocks.loads.push(source); }
   source() { return blocks.source; }
   save() { return JSON.stringify({ draft: blocks.source }); }
-  resize() {} closeTransientUi() {} destroy() {}
+  resize() {} closeTransientUi() {} destroy() {} clearHighlight() {} showLine() { return true; }
 } }));
 
 let handlers: [EventTarget, string, EventListenerOrEventListenerObject][];
@@ -29,6 +29,43 @@ const click = (id: string) => document.getElementById(id)!.click();
 const view = (change: Partial<VillageRunView> = {}): VillageRunView => ({ id: 'v01-baker', source: 'let geliefert = 0;\nhero.goTo("lager");', status: 'idle', message: 'Bereit', line: 0, step: 0, variables: {}, progress: 0, required: 2, trial: 1, passed: 0, finalSuccess: false, moving: false, ...change });
 
 describe('Editor der Spielfigur', () => {
+  it('zeigt Fehler oberhalb des Editors, führt zur Textzeile und löscht veraltete Hinweise beim Bearbeiten', () => {
+    const code = 'let kontrolliert = 0;\nif (hero.lanternOff) {}';
+    gameEvents.emit('village-job-opened', 'v04-lanterns', code);
+    const failure = view({ id: 'v04-lanterns', source: code, status: 'error', line: 2,
+      message: 'Zeile 2: Gehe zuerst zur nächsten Laterne, bevor du ihren Zustand prüfst.' });
+    gameEvents.emit('village-updated', failure);
+    const panel = document.getElementById('village-failure')!;
+    expect(panel.hidden).toBe(false); expect(panel.getAttribute('role')).toBe('alert');
+    expect(panel.textContent).toContain('vor „Laterne ist aus?“');
+    expect(panel.nextElementSibling?.id).toBe('village-editing');
+    expect(document.activeElement).toBe(panel);
+    panel.querySelector('button')!.click();
+    expect(document.activeElement).toBe(source());
+    expect(source().value.slice(source().selectionStart, source().selectionEnd)).toBe('if (hero.lanternOff) {}');
+    // Repeated publications do not steal focus from the code.
+    gameEvents.emit('village-updated', failure); expect(document.activeElement).toBe(source());
+    source().dispatchEvent(new Event('input')); expect(panel.hidden).toBe(true);
+    gameEvents.emit('village-updated', { ...failure, status: 'success' }); expect(panel.hidden).toBe(true);
+  });
+  it('zeigt auch unvollständige Ziele und Syntaxfehler direkt vor dem Arbeitsbereich', () => {
+    gameEvents.emit('village-job-opened', 'v01-baker', 'let geliefert = 0;');
+    gameEvents.emit('village-updated', view({ status: 'incomplete', message: 'Programm beendet. 0/2 Mehlsäcke abgeliefert.', feedback: {
+      cause: '0/2 Mehlsäcke abgeliefert.', hint: 'Liefere zuerst einen Mehlsack ab.',
+    } }));
+    expect(document.getElementById('village-failure')?.textContent).toContain('Nächster Schritt: Liefere');
+    expect(document.querySelector<HTMLButtonElement>('#village-failure button')?.hidden).toBe(true);
+    source().value = 'while ('; click('village-mode-blocks');
+    expect(document.getElementById('village-failure')?.hidden).toBe(false);
+    expect(document.getElementById('village-failure')?.textContent).toContain('Wechsel noch nicht möglich');
+  });
+  it('entfernt einen behobenen Blockfehler auch bei Rückkehr zum unveränderten ursprünglichen Programm', () => {
+    gameEvents.emit('village-job-opened', 'v01-baker', 'let geliefert = 0;'); click('village-mode-blocks');
+    blocks.source = 'while ('; blocks.change(); click('village-run');
+    expect(document.getElementById('village-failure')?.hidden).toBe(false);
+    blocks.source = 'let geliefert = 0;'; blocks.change();
+    expect(document.getElementById('village-failure')?.hidden).toBe(true);
+  });
   it('zeigt Ziele zuerst, bezeichnet hero eindeutig und bewahrt getrennte Entwürfe im bestehenden Speicher', () => {
     saveProgramDraft('q07-moosling', 'moosling', 'moosling.vineStrike();');
     gameEvents.emit('village-job-opened', 'v01-baker', 'let geliefert = 0;');

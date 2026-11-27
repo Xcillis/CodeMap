@@ -116,6 +116,25 @@ export function heroWorkspaceSource(workspace: Blockly.Workspace): string {
   return chain(programStart(workspace)?.getNextBlock() ?? null);
 }
 
+/** Match the executed AST to connected statements; loose/disabled blocks do not count. */
+export function heroBlockAtLine(workspace: Blockly.Workspace, nodes: readonly PlayerNode[], line: number): Blockly.Block | undefined {
+  const chain = (first: Blockly.Block | null, statements: readonly PlayerNode[]): Blockly.Block | undefined => {
+    let block = first;
+    for (const node of statements) {
+      while (block && !block.isEnabled()) block = block.getNextBlock();
+      if (!block) return;
+      if (node.line === line) return block;
+      if (node.kind === 'while') {
+        const found = chain(block.getInputTargetBlock('BODY'), node.body); if (found) return found;
+      } else if (node.kind === 'if') {
+        const found = chain(block.getInputTargetBlock('THEN'), node.then) ?? chain(block.getInputTargetBlock('ELSE'), node.otherwise); if (found) return found;
+      }
+      block = block.getNextBlock();
+    }
+  };
+  return chain(programStart(workspace)?.getNextBlock() ?? null, nodes);
+}
+
 export function loadHeroNodes(workspace: Blockly.Workspace, nodes: readonly PlayerNode[]): void {
   // FieldVariable serializes IDs while the safe program continues to use readable names.
   const variable = (name: string) => ({ id: workspace.getVariableMap().getVariable(name)?.getId() ?? workspace.getVariableMap().createVariable(name).getId() });

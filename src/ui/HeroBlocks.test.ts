@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import * as Blockly from 'blockly/core';
 import { describe, expect, it } from 'vitest';
-import { heroToolbox, heroVariables, heroWorkspaceSource, loadHeroNodes, mergeHeroWorkspace, playerNodesSource } from './HeroBlocks';
+import { heroBlockAtLine, heroToolbox, heroVariables, heroWorkspaceSource, loadHeroNodes, mergeHeroWorkspace, playerNodesSource } from './HeroBlocks';
 import { compilePlayerProgram } from '../programming/PlayerProgram';
 import { VILLAGE_SOLUTIONS } from '../test/villageSolutions';
 import { getVillageJob, VILLAGE_JOB_IDS } from '../gameplay/VillageJobs';
@@ -11,6 +11,18 @@ import { duplicateBlock } from './DuplicateBlock';
 import { CATEGORY_COLORS } from '../programming/CategoryColors';
 
 describe('Dorfprogramme aus verbundenen Blöcken', () => {
+  it('findet Fehlerstellen im verschachtelten verbundenen Programm und ignoriert lose Blöcke', () => {
+    const workspace = new Blockly.Workspace();
+    try {
+      const source = '// Los\nlet n = 0;\nwhile (n < 1) {\n if (hero.lanternOff) {\n  hero.lightLantern();\n } else {\n  hero.nextLantern();\n }\n n++;\n}';
+      const nodes = compilePlayerProgram(source).nodes!; loadHeroNodes(workspace, nodes);
+      workspace.newBlock('cm_hero_nextLantern');
+      expect(heroBlockAtLine(workspace, nodes, 4)?.type).toBe('cm_hero_if_else');
+      expect(heroBlockAtLine(workspace, nodes, 7)?.type).toBe('cm_hero_nextLantern');
+      expect(heroBlockAtLine(workspace, nodes, 9)?.type).toBe('cm_hero_change');
+      expect(heroBlockAtLine(workspace, nodes, 1)).toBeUndefined();
+    } finally { workspace.dispose(); }
+  });
   it('zeigt den Zähler in der Bäckervorlage und bei allen Erhöhungsschreibweisen als ändere-Block', () => {
     const workspace = new Blockly.Workspace();
     try {

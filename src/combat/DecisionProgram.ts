@@ -17,6 +17,7 @@ export const hasWhile = (nodes: readonly ProgramNode[]): boolean => nodes.some((
 
 /** Parses a bounded grammar. No JavaScript evaluation or code generation runtime. */
 export function compileActionPlan(source: string, expectedActor?: ArkanId): ActionPlanResult {
+  let errorLine: number | undefined;
   try {
     if (source.length > 8000) throw new Error('Das Programm ist zu lang (maximal 8000 Zeichen).');
     const { tokens, positions } = tokenizeProgram(source, 'arkana');
@@ -24,7 +25,10 @@ export function compileActionPlan(source: string, expectedActor?: ArkanId): Acti
     let cursor = 0;
     let actor = expectedActor;
     const take = (value: string) => {
-      if (tokens[cursor++] !== value) throw new Error(`„${value}“ erwartet. Prüfe Klammern und Befehle.`);
+      if (tokens[cursor++] !== value) {
+        errorLine = source.slice(0, positions[cursor - 1] ?? source.length).split('\n').length;
+        throw new Error(`„${value}“ erwartet. Prüfe Klammern und Befehle.`);
+      }
     };
     const owner = () => {
       const name = tokens[cursor++];
@@ -40,6 +44,7 @@ export function compileActionPlan(source: string, expectedActor?: ArkanId): Acti
       while (cursor < tokens.length && tokens[cursor] !== '}') {
         const path = `${prefix}${nodes.length}`;
         sourceMap[path] = source.slice(0, positions[cursor]).split('\n').length;
+        errorLine = sourceMap[path];
         if (tokens[cursor] === 'repeat') {
           cursor++; take('(');
           const count = Number(tokens[cursor++]);
@@ -74,14 +79,17 @@ export function compileActionPlan(source: string, expectedActor?: ArkanId): Acti
       return nodes;
     };
     const nodes = sequence(0);
-    if (cursor !== tokens.length) throw new Error('Unerwartete schließende Klammer.');
+    if (cursor !== tokens.length) { errorLine = source.slice(0, positions[cursor]).split('\n').length; throw new Error('Unerwartete schließende Klammer.'); }
     if (programCost(nodes) > MAX_PROGRAM_ACTIONS) return { actor, nodes, error: 'Ein Programm darf höchstens 64 ausgeführte Aktionen (einschließlich Drehungen) enthalten.' };
     if (programWork(nodes) > 512) return { actor, nodes, error: 'Zu viele verschachtelte Kontrollschritte (maximal 512).' };
     const blocks = legacyBlocks(nodes);
     const steps: ProgramStep[] = [];
     for (const block of blocks) for (let index = 0; index < block.count; index++) steps.push(block.kind === 'action' ? { kind: 'action', action: block.action } : { kind: 'condition', ...(block.condition ? { condition: block.condition } : {}), whenTrue: block.whenTrue, whenFalse: block.whenFalse });
     return { actor, nodes, blocks, steps, sourceMap };
-  } catch (error) { return { error: error instanceof Error ? error.message : 'Ungültiges Programm.' }; }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Ungültiges Programm.';
+    return { error: errorLine && !/Zeile\s+\d+/.test(message) ? `Zeile ${errorLine}: ${message}` : message };
+  }
 }
 
 function legacyBlocks(nodes: readonly ProgramNode[]): ProgramBlock[] {
