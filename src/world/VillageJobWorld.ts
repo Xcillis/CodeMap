@@ -4,7 +4,6 @@ import { groundDepth } from '../art/ArtCatalog';
 import { JOB_STATIONS, jobReady, LANTERNS, VILLAGE_JOBS, type VillageProgress } from '../gameplay/VillageJobs';
 import type { VillageJobSession } from '../gameplay/VillageJobSession';
 import type { MapPoint } from '../gameplay/VillagePlaces';
-import { VillageLighting } from './VillageLighting';
 
 export class VillageJobWorld {
   private readonly markers: Phaser.GameObjects.Text[] = [];
@@ -15,7 +14,6 @@ export class VillageJobWorld {
   private readonly water: Phaser.GameObjects.Text;
   private readonly market: Phaser.GameObjects.Text;
   private readonly garden: Phaser.GameObjects.Graphics;
-  private readonly lighting: VillageLighting;
   private gardenCount = -1;
   constructor(private readonly scene: Phaser.Scene) {
     const style = { fontFamily: 'Georgia, serif', fontSize: '15px', color: '#fff1c6', stroke: '#20382c', strokeThickness: 4 };
@@ -36,7 +34,7 @@ export class VillageJobWorld {
     this.flour = scene.add.text(470, 1355, '', style).setDepth(10000);
     this.water = scene.add.text(1830, 1350, '', style).setDepth(10000);
     this.market = scene.add.text(1240, 1140, '', style).setDepth(10000);
-    this.garden = scene.add.graphics().setDepth(.3); this.lighting = new VillageLighting(scene);
+    this.garden = scene.add.graphics().setDepth(.3);
   }
   update(delta: number, progress: VillageProgress, session: VillageJobSession | undefined, player: MapPoint): void {
     for (const [index, job] of VILLAGE_JOBS.entries()) this.markers[index].setVisible(jobReady(job.id, progress) && !progress.completed.includes(job.id));
@@ -60,8 +58,6 @@ export class VillageJobWorld {
         this.garden.fillStyle(water ? 0x68a546 : 0x9d9955).fillEllipse(1825 + col * 22, 1230 + row * 20, 14 + Math.min(water, 5), 9 + Math.min(water, 5));
       }
     }
-    this.lighting.update(delta, lit, player, progress.nightLights || session?.id === 'v04-lanterns');
   }
-  destroy(): void { this.lighting.destroy(); }
   private setText(text: Phaser.GameObjects.Text, value: string): void { if (text.text !== value) text.setText(value); }
 }

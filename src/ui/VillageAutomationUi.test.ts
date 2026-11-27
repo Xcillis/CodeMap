@@ -78,6 +78,18 @@ describe('Editor der Spielfigur', () => {
     expect(document.getElementById('village-editor')?.classList.contains('is-running')).toBe(false);
     expect(sizes).toHaveBeenLastCalledWith({ width: window.innerWidth, height: window.innerHeight });
   });
+  it('bleibt beim automatischen Situationswechsel in der Weltansicht und bietet Pause und Stopp', () => {
+    gameEvents.emit('village-job-opened', 'v01-baker', view().source);
+    gameEvents.emit('village-updated', view({ status: 'success', transitioning: true, passed: 1, message: '✓ Situation 1/3 geschafft. Die nächste Situation startet automatisch.' }));
+    expect(document.getElementById('village-editing')?.hidden).toBe(true);
+    expect(document.getElementById('village-message')?.textContent).toContain('startet automatisch');
+    expect(document.getElementById('village-pause')).toHaveProperty('disabled', false);
+    expect(document.getElementById('village-stop')).toHaveProperty('disabled', false);
+    expect(document.getElementById('village-next')).toBeNull();
+    const command = vi.fn(); gameEvents.on('village-command', command);
+    gameEvents.emit('village-updated', view({ status: 'success', transitioning: true, transitionPaused: true }));
+    click('village-pause'); expect(command).toHaveBeenCalledWith('resume', source().value);
+  });
   it('fügt erlaubte Befehle durch Tastatur- oder Touch-Klick ein und bestätigt erst den vollständigen Nachweis', () => {
     gameEvents.emit('village-job-opened', 'v01-baker', '');
     const pickup = Array.from(document.querySelectorAll<HTMLButtonElement>('.village-command')).find((button) => button.textContent?.includes('hero.pickUpFlour()'))!;

@@ -27,11 +27,10 @@ describe('Sichtbare Dorfautomatisierung mit bestätigter Bewegung', () => {
   it.each(VILLAGE_JOB_IDS)('läuft %s mit derselben Kollisionsprüfung wie die Welt und bestätigt alle Situationen', (id) => {
     const f = fixture(id); const initial = { x: f.player.x, y: f.player.y };
     gameEvents.emit('village-command', 'run', VILLAGE_SOLUTIONS[id]);
-    for (let trial = 0; trial < getVillageJob(id).trials; trial++) {
-      if (trial) gameEvents.emit('village-command', 'next-trial', VILLAGE_SOLUTIONS[id]);
-      f.pump(() => ['success', 'error', 'incomplete'].includes(f.controller.session!.status));
-      expect(f.controller.session!.status, f.controller.session!.message).toBe('success');
-    }
+    f.pump(() => f.finish.mock.calls.length > 0 || ['error', 'incomplete'].includes(f.controller.session!.status));
+    expect(f.controller.session!.status, f.controller.session!.message).toBe('success');
+    expect(f.controller.session!.trial).toBe(getVillageJob(id).trials - 1);
+    expect(f.finish).toHaveBeenCalledTimes(1);
     expect(Math.hypot(f.player.x - initial.x, f.player.y - initial.y)).toBeGreaterThan(50);
     expect(f.finish).toHaveBeenCalledWith(id, getVillageJob(id).trials); expect(f.progress.completed).toContain(id);
     f.controller.destroy();
@@ -54,7 +53,31 @@ describe('Sichtbare Dorfautomatisierung mit bestätigter Bewegung', () => {
     gameEvents.emit('village-command', 'step', source); expect(f.controller.session?.variables).toEqual({ geliefert: 0 });
     expect(f.controller.session?.status).toBe('paused');
     gameEvents.emit('village-command', 'run', source); f.pump(() => f.controller.session?.status === 'success'); expect(f.finish).not.toHaveBeenCalled();
-    gameEvents.emit('village-command', 'next-trial', source + '\n// bearbeitet'); expect(f.controller.session?.trial).toBe(0);
+    gameEvents.emit('village-command', 'run', source + '\n// bearbeitet'); expect(f.controller.session?.trial).toBe(0);
     f.controller.destroy();
+  });
+  it('pausiert den automatischen Wechsel und verwirft ihn bei Stopp, Reset und Schließen', () => {
+    for (const cancel of ['stop', 'reset', 'close']) {
+      const f = fixture('v02-garden'); const source = VILLAGE_SOLUTIONS['v02-garden'];
+      gameEvents.emit('village-command', 'run', source); f.pump(() => f.controller.session?.status === 'success');
+      expect(f.controller.session?.message).toContain('startet automatisch');
+      gameEvents.emit('village-command', 'pause', source);
+      for (let i = 0; i < 200; i++) f.frame(); expect(f.controller.session?.trial).toBe(0);
+      gameEvents.emit('village-command', 'resume', source);
+      for (let i = 0; i < 10; i++) f.frame();
+      gameEvents.emit('village-command', cancel, source);
+      for (let i = 0; i < 300; i++) f.frame();
+      expect(f.controller.session?.trial ?? 0).toBe(0); expect(f.finish).not.toHaveBeenCalled(); f.controller.destroy();
+    }
+  });
+  it('wechselt nach einer einzeln ausgeführten Situation automatisch und behält den Schrittmodus', () => {
+    const f = fixture('v02-garden'); const source = VILLAGE_SOLUTIONS['v02-garden'];
+    for (let i = 0; i < 60 && f.controller.session?.status !== 'success'; i++) {
+      gameEvents.emit('village-command', 'step', source);
+      for (let frame = 0; frame < 400; frame++) f.frame();
+      if (f.controller.session!.trial > 0) break;
+    }
+    expect(f.controller.session?.trial).toBe(1); expect(f.controller.session?.status).toBe('paused');
+    expect(f.controller.session?.delivered).toBe(0); f.controller.destroy();
   });
 });

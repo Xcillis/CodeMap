@@ -17,7 +17,7 @@ Alle vier Aufträge sind implementiert. Sie finden auf der normalen Dorfkarte st
 
 Der Bäckerauftrag gibt den ersten Transport vor und führt erst nach der konkreten Speicherhandlung die Fachwörter Variable, Deklaration, Initialisierung und Zuweisung ein. `++` wird erst bei Pia erklärt. Die Hilfen nehmen bis zum Laternenauftrag ab. Die neue Befehlsbibliothek fügt erlaubte Befehle durch Klick, Tastatur oder Touch ein.
 
-Nach erfolgreicher Situation 1 beziehungsweise 2 startet „Nächste Situation prüfen“ dasselbe Programm mit anderen Parametern. Wird der Code geändert oder die gesamte Ausführung neu gestartet, beginnt der Nachweis wieder bei Situation 1. Ein früher gespeicherter Questabschluss bleibt erhalten. Das Vergleichen bloßer Zählerstände genügt nicht: Jede Zähleränderung muss zu einer echten, gerade bestätigten Lieferung beziehungsweise Kontrolle passen.
+Nach erfolgreicher Situation 1 beziehungsweise 2 erscheint für etwa 1,6 Sekunden eine eindeutige Erfolgsmeldung mit Fortschritt. Danach startet dasselbe Programm automatisch mit den nächsten Parametern. Ein zusätzlicher Button ist nicht nötig; der Editor bleibt bis zum Ende der gesamten Reihe ausgeblendet. Pause, Weiter, Stopp, Reset und Schließen behandeln auch den Wechsel sicher. Einzelschritte bleiben im Schrittmodus: Die nächste Situation wird vorbereitet und wartet auf den nächsten Schritt. Wird der Code geändert oder die gesamte Ausführung neu gestartet, beginnt der Nachweis wieder bei Situation 1. Ein früher gespeicherter Questabschluss bleibt erhalten. Das Vergleichen bloßer Zählerstände genügt nicht: Jede Zähleränderung muss zu einer echten, gerade bestätigten Lieferung beziehungsweise Kontrolle passen.
 
 ## Erlaubte JavaScript-Teilmenge
 
@@ -52,7 +52,7 @@ Bei Start oder Einzelschritt verschwinden Programmierfläche, Bibliothek und Ein
 
 ## Licht und Assets
 
-Ein heller Tag blendet allmählich in Abendstimmung. Der Laternenauftrag verlangt die Dämmerung ausdrücklich. Fenster und Laternen erzeugen warme örtliche Lichtfelder. Eine zusätzliche Lichtzone hält die Spielfigur lesbar. Nach Abschluss bleiben die Straßenlaternen beim nächsten Laden freigeschaltet. Innenräume behalten ihre bisherige eigene Darstellung.
+Eine gemeinsame Spieluhr steuert Tal, Wald und Dorf: sechs Minuten Tag, zwei Minuten Nacht, wiederholt mit je 20 Sekunden Abend- und Morgendämmerung am Ende der jeweiligen Phase. Der Uhrstand bleibt beim Reisen und im lokalen Spielstand erhalten. Ohne aktive Weltupdates gibt es kein Nachholen von Echtzeit. Der Laternenauftrag überlagert nur seine eigene Dorfansicht vorübergehend mit Abendbeleuchtung und verändert die Uhr nicht. Fenster und Laternen erzeugen warme örtliche Lichtfelder. Eine zusätzliche Lichtzone hält die Spielfigur in jedem Gebiet lesbar. Nach Abschluss bleiben die Straßenlaternen beim nächsten Laden freigeschaltet; die natürliche Tageszeit läuft weiter. Innenräume behalten ihre bisherige eigene Darstellung.
 
 Die Umsetzung verwendet eine einzelne verkleinerte Canvas-Textur mit höchstens zehn Aktualisierungen pro Sekunde. Dunkelheit wird mit radialen Aussparungen und warmen Lichtakzenten gezeichnet. Neuzeichnen geschieht nur bei veränderter Kameraposition, Lichtzustand oder Dämmerung; neue Normalmaps, Mehrfach-Renderkameras oder Shader-Abhängigkeiten sind nicht nötig. `illuminationAt` liefert ein reines Lichtfeld für spätere Spielmechaniken, ohne bereits Schatten-/Licht-Arkana-Regeln einzuführen.
 

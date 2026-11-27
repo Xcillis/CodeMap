@@ -9,6 +9,7 @@ export interface VillageRunView {
   id: VillageJobId; source: string; status: JobStatus; message: string; line: number; step: number;
   variables: Record<string, PlayerValue>; condition?: { text: string; value: boolean };
   carried?: CarriedItem; progress: number; required: number; trial: number; passed: number; finalSuccess: boolean; moving: boolean;
+  transitioning?: boolean; transitionPaused?: boolean;
 }
 export class VillageJobSession {
   readonly job;

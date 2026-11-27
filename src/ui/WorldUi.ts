@@ -14,6 +14,7 @@ import { INTERIORS } from '../gameplay/VillagePlaces';
 import type { LessonId } from '../gameplay/WorldQuests';
 import { renderVillageJobBoard } from './VillageJobBoard';
 import { learnedVillageTerms } from '../gameplay/VillageLearning';
+import type { Daylight } from '../gameplay/DayNightCycle';
 
 /** Collection and journal are views; ownership and quest validation stay in Campaign. */
 export class WorldUi {
@@ -25,6 +26,13 @@ export class WorldUi {
   private returnFocus?: HTMLElement;
   private readonly panel = this.el('world-panel');
   constructor(private readonly restartGame: () => void = () => window.location.reload()) {
+    const time = document.createElement('p'); time.id = 'world-time'; time.setAttribute('aria-label', 'Tageszeit');
+    document.getElementById('world-tools')?.append(time);
+    gameEvents.on('daytime-updated', (daylight: Daylight) => {
+      const names = { day: 'Tag', dusk: 'Abenddämmerung', night: 'Nacht', dawn: 'Morgendämmerung' };
+      const seconds = Math.ceil(daylight.remainingMs / 1000);
+      time.textContent = `${names[daylight.phase]} · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} bis ${daylight.night ? 'Tag' : 'Nacht'}`;
+    });
     this.el('open-collection').addEventListener('click', () => this.open(this.characterTab));
     this.el('open-journal').addEventListener('click', () => this.open('journal'));
     this.el('open-training').addEventListener('click', () => this.open('training'));

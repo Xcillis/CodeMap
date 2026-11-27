@@ -1,6 +1,7 @@
 import { migrateMovementSource, migrateMovementWorkspace } from './MovementMigration';
 import { DEFAULT_PROGRAM } from '../combat/DecisionProgram';
 import { normalizeCampaign, type CampaignState } from './Campaign';
+import { normalizeWorldTime } from './DayNightCycle';
 
 const STORAGE_KEY = 'codemap-m2-progress';
 const BACKUP_KEY = `${STORAGE_KEY}-backup`;
@@ -14,10 +15,11 @@ interface StoredProgress {
   programs: Record<string, string>;
   blockWorkspaces: Record<string, string>;
   editorMode: 'blocks' | 'text';
+  worldTimeMs: number;
   campaign: CampaignState;
 }
 
-const fallbackProgress = (): StoredProgress => ({ programVersion: 3, movementVersion: 2, questCompleted: false, lastProgram: DEFAULT_PROGRAM, programs: {}, blockWorkspaces: {}, editorMode: 'blocks', campaign: normalizeCampaign(undefined) });
+const fallbackProgress = (): StoredProgress => ({ programVersion: 3, movementVersion: 2, questCompleted: false, lastProgram: DEFAULT_PROGRAM, programs: {}, blockWorkspaces: {}, editorMode: 'blocks', worldTimeMs: 0, campaign: normalizeCampaign(undefined) });
 let volatileProgress: StoredProgress | undefined;
 
 function decodeProgress(value: string | null): StoredProgress | undefined {
@@ -36,7 +38,7 @@ function decodeProgress(value: string | null): StoredProgress | undefined {
     lastProgram: old ? migrateMovementSource(lastProgram) : lastProgram,
     programs: old ? Object.fromEntries(Object.entries(programs).map(([key, source]) => [key, migrateMovementSource(source)])) : programs,
     blockWorkspaces: old ? Object.fromEntries(Object.entries(blockWorkspaces).map(([key, source]) => [key, migrateMovementWorkspace(source)])) : blockWorkspaces,
-    editorMode: parsed.editorMode === 'text' ? 'text' : 'blocks', campaign: normalizeCampaign(parsed.campaign, parsed.questCompleted === true),
+    editorMode: parsed.editorMode === 'text' ? 'text' : 'blocks', worldTimeMs: normalizeWorldTime(parsed.worldTimeMs), campaign: normalizeCampaign(parsed.campaign, parsed.questCompleted === true),
   };
 }
 export function loadProgress(): StoredProgress {

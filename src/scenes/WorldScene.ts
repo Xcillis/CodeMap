@@ -36,11 +36,18 @@ import { preloadAutomationArt, registerAutomationArt } from '../art/AutomationAr
 import { VillageJobWorld } from '../world/VillageJobWorld';
 import { VillageAutomationController } from '../world/VillageAutomationController';
 import { isVillageJobId, VILLAGE_JOB_IDS } from '../gameplay/VillageJobs';
+import { daylightAt, DayNightCycle } from '../gameplay/DayNightCycle';
+import { WorldLighting } from '../world/WorldLighting';
+import { regionLights } from '../world/WorldLights';
 
 export class WorldScene extends Phaser.Scene {
   private player!: Phaser.GameObjects.Arc;
   private villageAutomation?: VillageAutomationController;
   private villageJobWorld?: VillageJobWorld;
+  private worldLighting?: WorldLighting;
+  private dayNight = new DayNightCycle();
+  private timeSaveMs = 0;
+  private timeNotice = '';
   private playerArt?: Phaser.GameObjects.Image | Phaser.GameObjects.Sprite;
   private playerFacing: HeroFrame = 'hero-down';
   private playerController!: PlayerController;
@@ -107,6 +114,8 @@ export class WorldScene extends Phaser.Scene {
     if (this.campaign.region === 'forest') registerSignpost(this);
     if (this.campaign.region === 'village') registerAutomationArt(this);
     this.villageAutomation = undefined; this.villageJobWorld = undefined;
+    this.dayNight = new DayNightCycle(loadProgress().worldTimeMs); this.timeSaveMs = 0; this.timeNotice = '';
+    this.worldLighting = this.campaign.interior ? undefined : new WorldLighting(this, daylightAt(this.dayNight.timeMs).darkness);
     this.dialogActive = false; this.overlayActive = false; this.gateBody = undefined; this.gateRocks = undefined;
     this.encounterLabels.clear(); this.arkanaVisuals.clear();
     this.interactionHint = undefined;
@@ -157,7 +166,8 @@ export class WorldScene extends Phaser.Scene {
     gameEvents.on('quest-continue', this.onContinue);
     gameEvents.on('world-returned', this.onReturned);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.villageAutomation?.destroy(); this.villageJobWorld?.destroy();
+      saveProgress({ worldTimeMs: this.dayNight.timeMs });
+      this.villageAutomation?.destroy(); this.worldLighting?.destroy();
       gameEvents.off('dialog-closed', this.onDialogClosed); gameEvents.off('world-overlay', this.onOverlay);
       gameEvents.off('team-toggle', this.onTeamToggle); gameEvents.off('campaign-action', this.onCampaignAction);
       gameEvents.off('training-start', this.onTraining);
@@ -170,10 +180,16 @@ export class WorldScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
+    const daylight = this.dayNight.advance(delta); this.timeSaveMs += Math.min(delta, 1000);
+    if (this.timeSaveMs >= 15000) { saveProgress({ worldTimeMs: this.dayNight.timeMs }); this.timeSaveMs = 0; }
+    const notice = `${daylight.phase}:${Math.ceil(daylight.remainingMs / 1000)}`;
+    if (notice !== this.timeNotice) { this.timeNotice = notice; gameEvents.emit('daytime-updated', daylight); }
     const automating = this.villageAutomation?.active === true;
     const interactionPressed = this.playerController.update(!this.dialogActive && !this.overlayActive && !automating);
     this.villageAutomation?.update(delta, this.dialogActive || this.overlayActive);
     this.villageJobWorld?.update(delta, this.campaign.villageProgress, this.villageAutomation?.session, this.player);
+    this.worldLighting?.update(delta, this.villageAutomation?.active && this.villageAutomation.session?.id === 'v04-lanterns' ? Math.max(.72, daylight.darkness) : daylight.darkness,
+      regionLights(this.campaign.region, this.player, this.campaign.villageProgress, this.villageAutomation?.session));
     if (this.playerArt) {
       const velocity = (this.player.body as Phaser.Physics.Arcade.Body).velocity;
       const facing = heroFacing(velocity.x, velocity.y, this.playerFacing); const moving = velocity.lengthSq() > 0;
@@ -198,7 +214,7 @@ export class WorldScene extends Phaser.Scene {
 
   private publishCampaign(): void {
     const state = this.campaign.snapshot;
-    saveProgress({ campaign: state, questCompleted: state.introduced });
+    saveProgress({ campaign: state, questCompleted: state.introduced, worldTimeMs: this.dayNight.timeMs });
     gameEvents.emit('campaign-updated', state);
     gameEvents.emit('quest-updated', this.campaign.objective, WORLD_QUESTS.every((quest) => state.completed.includes(quest.id)) && VILLAGE_JOB_IDS.every((id) => state.village.completed.includes(id)));
     const encounters = this.campaign.availableEncounters;

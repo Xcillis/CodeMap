@@ -47,11 +47,11 @@ export class VillageAutomationUi {
       <p id="village-current" hidden></p>
       <div class="village-debug"><div><strong>Variablen</strong><dl id="village-variables"></dl></div><div><strong>Aktuelle Bedingung</strong><p id="village-condition">Noch nicht geprüft.</p></div></div>
       <p id="village-progress"></p><p id="village-message" role="status"></p>
-      <footer class="village-controls"><button id="village-run" type="button">Programm ausführen</button><button id="village-step" type="button">Nächster Schritt</button><button id="village-pause" type="button">Pause</button><button id="village-stop" type="button">Stopp</button><button id="village-reset" type="button">Zurücksetzen</button><button id="village-next" type="button" hidden>Nächste Situation prüfen</button></footer>`;
+      <footer class="village-controls"><button id="village-run" type="button">Programm ausführen</button><button id="village-step" type="button">Nächster Schritt</button><button id="village-pause" type="button">Pause</button><button id="village-stop" type="button">Stopp</button><button id="village-reset" type="button">Zurücksetzen</button></footer>`;
     (document.getElementById('app') ?? document.body).append(this.panel);
     this.source = this.el<HTMLTextAreaElement>('village-source');
-    for (const [id, command] of [['village-run', 'run'], ['village-step', 'step'], ['village-stop', 'stop'], ['village-reset', 'reset'], ['village-close', 'close'], ['village-next', 'next-trial']] as const) this.el(id).addEventListener('click', () => this.command(command));
-    this.el('village-pause').addEventListener('click', () => this.command(this.view?.status === 'paused' ? 'resume' : 'pause'));
+    for (const [id, command] of [['village-run', 'run'], ['village-step', 'step'], ['village-stop', 'stop'], ['village-reset', 'reset'], ['village-close', 'close']] as const) this.el(id).addEventListener('click', () => this.command(command));
+    this.el('village-pause').addEventListener('click', () => this.command(this.view?.status === 'paused' || this.view?.transitionPaused ? 'resume' : 'pause'));
     this.el('village-mode-blocks').addEventListener('click', () => this.setMode('blocks'));
     this.el('village-mode-text').addEventListener('click', () => this.setMode('text'));
     this.el('village-minimize').addEventListener('click', () => { this.el<HTMLDetailsElement>('village-goals').open = false; if (this.mode === 'text') this.source.focus(); this.layout(); });
@@ -123,10 +123,10 @@ export class VillageAutomationUi {
     saveProgress({ editorMode: mode }); this.save(); this.layout();
   }
   private command(command: VillageCommand): void {
-    if (['run', 'step', 'next-trial'].includes(command) && !this.syncBlocks()) { this.el('village-message').textContent = this.blockError!; return; }
+    if (['run', 'step'].includes(command) && !this.syncBlocks()) { this.el('village-message').textContent = this.blockError!; return; }
     if (command === 'close') this.syncBlocks();
     this.save();
-    if (command === 'run' || command === 'step' || command === 'next-trial') this.el<HTMLDetailsElement>('village-goals').open = false;
+    if (command === 'run' || command === 'step') this.el<HTMLDetailsElement>('village-goals').open = false;
     gameEvents.emit('village-command', command, this.source.value); this.layout();
   }
   private layout(): void {
@@ -137,7 +137,7 @@ export class VillageAutomationUi {
   }
   private render(view: VillageRunView): void {
     if (view.id !== this.id) return; this.view = view;
-    const job = getVillageJob(view.id); const executing = view.status === 'running' || view.status === 'paused';
+    const job = getVillageJob(view.id); const executing = view.status === 'running' || view.status === 'paused' || view.transitioning === true;
     const changedLayout = this.panel.classList.contains('is-running') !== executing;
     this.panel.classList.toggle('is-running', executing); this.el('village-editing').hidden = executing;
     if (executing) this.blocks?.closeTransientUi();
@@ -151,11 +151,10 @@ export class VillageAutomationUi {
     this.el('village-condition').textContent = view.condition ? `${view.condition.text} → ${view.condition.value ? 'wahr' : 'falsch'}` : 'Noch nicht geprüft.';
     this.el('village-progress').textContent = `Schritt ${view.step} · Erledigt ${view.progress}/${view.required} · Getragen: ${view.carried ? ({ flour: 'Mehlsack', water: 'Wassereimer', apple: 'Apfel', book: 'Buch' })[view.carried] : 'nichts'}`;
     this.el('village-message').textContent = view.message;
-    this.el<HTMLButtonElement>('village-run').disabled = view.status === 'running' || view.moving;
+    this.el<HTMLButtonElement>('village-run').disabled = view.status === 'running' || view.moving || view.transitioning === true;
     this.el<HTMLButtonElement>('village-step').disabled = view.status === 'running' || view.moving || view.status === 'success';
-    this.el<HTMLButtonElement>('village-pause').disabled = !executing; this.el('village-pause').textContent = view.status === 'paused' ? 'Weiter' : 'Pause';
+    this.el<HTMLButtonElement>('village-pause').disabled = !executing; this.el('village-pause').textContent = view.status === 'paused' || view.transitionPaused ? 'Weiter' : 'Pause';
     this.el<HTMLButtonElement>('village-stop').disabled = !executing;
-    this.el('village-next').hidden = view.status !== 'success' || view.finalSuccess;
     this.el('village-success').hidden = !view.finalSuccess;
     if (view.finalSuccess) setLearningText(this.el('village-reward'), job.reward);
     for (const button of Array.from(this.el('village-commands').querySelectorAll<HTMLButtonElement>('button'))) button.disabled = executing;
