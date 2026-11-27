@@ -38,6 +38,25 @@ type State = Blockly.serialization.blocks.State;
 const block = (type: string, fields?: State['fields']): State => ({ type: `cm_hero_${type}`, ...(fields ? { fields } : {}) });
 const input = (state: State) => ({ block: state });
 const number = (value: number) => block('number', { VALUE: value });
+function selfIncrement(node: PlayerNode): Expression | undefined {
+  if (node.kind !== 'assign' || node.value.kind !== 'binary' || node.value.op !== '+') return;
+  return node.value.left.kind === 'variable' && node.value.left.name === node.name ? node.value.right : undefined;
+}
+/** Upgrade only x = x + value; retain IDs, following blocks and the value subtree. */
+export function normalizeHeroChangeBlocks(state: State): void {
+  for (const connection of Object.values(state.inputs ?? {})) { if (connection.block) normalizeHeroChangeBlocks(connection.block); if (connection.shadow) normalizeHeroChangeBlocks(connection.shadow); }
+  if (state.next?.block) normalizeHeroChangeBlocks(state.next.block);
+  const value = state.inputs?.VALUE?.block;
+  const left = value?.inputs?.LEFT?.block;
+  const identity = (field: unknown): string | undefined => {
+    if (!field || typeof field !== 'object') return;
+    const variable = field as { id?: string; name?: string }; return variable.id ?? variable.name;
+  };
+  if (state.type === 'cm_hero_set' && value?.type === 'cm_hero_binary' && value.fields?.OP === '+'
+    && left?.type === 'cm_hero_variable' && identity(state.fields?.VAR) && identity(state.fields?.VAR) === identity(left.fields?.VAR) && value.inputs?.RIGHT) {
+    state.type = 'cm_hero_change'; state.inputs = { VALUE: value.inputs.RIGHT };
+  }
+}
 const varName = (b: Blockly.Block): string => {
   const name = (b.getField('VAR') as Blockly.FieldVariable).getVariable()?.getName();
   if (!name) throw new Error('Wähle zuerst eine Variable.');
@@ -106,7 +125,10 @@ export function loadHeroNodes(workspace: Blockly.Workspace, nodes: readonly Play
   const chain = (list: readonly PlayerNode[]): State | undefined => {
     const states = list.map((n): State => {
       if (n.kind === 'action') return { ...block(n.method), ...(n.args.length ? { inputs: { TARGET: input(expr(n.args[0])) } } : {}) };
-      if (n.kind === 'let' || n.kind === 'assign') return { ...block(n.kind === 'let' ? 'let' : 'set', { VAR: variable(n.name) }), inputs: { VALUE: input(expr(n.value)) } };
+      if (n.kind === 'let' || n.kind === 'assign') {
+        const change = selfIncrement(n);
+        return { ...block(n.kind === 'let' ? 'let' : change ? 'change' : 'set', { VAR: variable(n.name) }), inputs: { VALUE: input(expr(change ?? n.value)) } };
+      }
       const body = chain(n.kind === 'while' ? n.body : n.then); const other = n.kind === 'if' ? chain(n.otherwise) : undefined;
       return { ...block(n.kind === 'while' ? 'while' : other ? 'if_else' : 'if'), inputs: { CONDITION: input(expr(n.condition)), ...(body ? { [n.kind === 'while' ? 'BODY' : 'THEN']: input(body) } : {}), ...(other ? { ELSE: input(other) } : {}) } };
     });
@@ -123,6 +145,8 @@ export function mergeHeroWorkspace(workspace: Blockly.Workspace, nodes: readonly
   if (saved) {
     try {
       const state = JSON.parse(saved) as Record<string, unknown>;
+      const roots = (state.blocks as { blocks?: State[] } | undefined)?.blocks ?? [];
+      roots.forEach(normalizeHeroChangeBlocks);
       Blockly.serialization.workspaces.load(state, workspace);
       if (state.cmHeroSource === source) return;
       const oldSource = heroWorkspaceSource(workspace);

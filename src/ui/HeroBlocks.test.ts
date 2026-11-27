@@ -4,12 +4,45 @@ import { describe, expect, it } from 'vitest';
 import { heroToolbox, heroVariables, heroWorkspaceSource, loadHeroNodes, mergeHeroWorkspace, playerNodesSource } from './HeroBlocks';
 import { compilePlayerProgram } from '../programming/PlayerProgram';
 import { VILLAGE_SOLUTIONS } from '../test/villageSolutions';
-import { VILLAGE_JOB_IDS } from '../gameplay/VillageJobs';
+import { getVillageJob, VILLAGE_JOB_IDS } from '../gameplay/VillageJobs';
 import { VillageJobSession } from '../gameplay/VillageJobSession';
 import { JOB_STATIONS } from '../gameplay/VillageJobs';
 import { duplicateBlock } from './DuplicateBlock';
 
 describe('Dorfprogramme aus verbundenen Blöcken', () => {
+  it('zeigt den Zähler in der Bäckervorlage und bei allen Erhöhungsschreibweisen als ändere-Block', () => {
+    const workspace = new Blockly.Workspace();
+    try {
+      for (const source of [getVillageJob('v01-baker').starter, 'let geliefert = 0; geliefert = geliefert + 1;', 'let geliefert = 0; geliefert++;']) {
+        loadHeroNodes(workspace, compilePlayerProgram(source).nodes!);
+        const change = workspace.getAllBlocks(false).find((b) => b.type === 'cm_hero_change');
+        expect(change).toBeTruthy(); expect(change!.getInputTargetBlock('VALUE')?.getFieldValue('VALUE')).toBe(1);
+        expect(workspace.getAllBlocks(false).some((b) => b.type === 'cm_hero_set')).toBe(false);
+      }
+      loadHeroNodes(workspace, compilePlayerProgram('let x = 0; let y = 2; x = y + 1; x = x - 1; x = 4;').nodes!);
+      expect(workspace.getAllBlocks(false).filter((b) => b.type === 'cm_hero_set')).toHaveLength(3);
+      expect(workspace.getAllBlocks(false).some((b) => b.type === 'cm_hero_change')).toBe(false);
+    } finally { workspace.dispose(); }
+  });
+  it('stellt bereits gespeicherte Zählerblöcke um und erhält ihre IDs, Werte und folgenden Befehle', () => {
+    const workspace = new Blockly.Workspace();
+    try {
+      const source = 'let geliefert = 0; geliefert = geliefert + 1; hero.pickUpFlour();';
+      loadHeroNodes(workspace, compilePlayerProgram(source).nodes!);
+      const snapshot = Blockly.serialization.workspaces.save(workspace);
+      const start = (snapshot.blocks as { blocks: Blockly.serialization.blocks.State[] }).blocks[0];
+      const old = start.next!.block!.next!.block!;
+      const originalValue = old.inputs!.VALUE;
+      old.type = 'cm_hero_set'; old.inputs = { VALUE: { block: { type: 'cm_hero_binary', fields: { OP: '+' }, inputs: {
+        LEFT: { block: { type: 'cm_hero_variable', fields: { VAR: old.fields!.VAR } } }, RIGHT: originalValue,
+      } } } };
+      const nextId = old.next!.block!.id;
+      mergeHeroWorkspace(workspace, compilePlayerProgram(source).nodes!, source, JSON.stringify({ ...snapshot, cmHeroSource: source }));
+      const upgraded = workspace.getBlockById(old.id!)!;
+      expect(upgraded.type).toBe('cm_hero_change'); expect(upgraded.getInputTargetBlock('VALUE')?.getFieldValue('VALUE')).toBe(1);
+      expect(upgraded.getNextBlock()?.id).toBe(nextId); expect(heroWorkspaceSource(workspace)).toContain('geliefert += 1;');
+    } finally { workspace.dispose(); }
+  });
   it.each(VILLAGE_JOB_IDS)('überträgt %s verlustfrei zwischen Text und Blöcken und besteht alle Situationen', (id) => {
     const workspace = new Blockly.Workspace();
     try {

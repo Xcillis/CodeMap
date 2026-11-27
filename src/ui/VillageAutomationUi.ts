@@ -163,7 +163,7 @@ export class VillageAutomationUi {
   }
   private library(id: VillageJobId): void {
     const job = getVillageJob(id); const parent = this.el('village-commands'); parent.replaceChildren();
-    const entries: [string, string][] = [[`let ${job.counter} = 0;`, 'Eine Variable anlegen und mit 0 beginnen.'], [id === 'v01-baker' ? `${job.counter} = ${job.counter} + 1;` : `${job.counter}++;`, 'Den Zähler um 1 erhöhen.']];
+    const entries: [string, string][] = [[`let ${job.counter} = 0;`, 'Eine Variable anlegen und mit 0 beginnen.'], [`${job.counter} += 1;`, 'Den Zähler um 1 erhöhen: entspricht „ändere … um 1“.']];
     if (id !== 'v01-baker') entries.push([`while (${id === 'v03-market' ? 'hero.goodsAvailable' : `${job.counter} < ${id === 'v04-lanterns' ? 'anzahlLaternen' : 'benoetigt'}`}) {\n\n}`, 'Wiederholen, solange die Bedingung wahr ist.']);
     if (job.queries.includes('isApple') || job.queries.includes('lanternOff')) entries.push([`if (hero.${id === 'v03-market' ? 'isApple' : 'lanternOff'}) {\n\n}${id === 'v03-market' ? ' else {\n\n}' : ''}`, 'Die aktuelle Situation prüfen.']);
     for (const station of job.stations) entries.push([`hero.goTo("${station}");`, `Sichtbar zum Ziel „${JOB_STATIONS[station].label}“ gehen; Hindernisse werden umgangen.`]);
