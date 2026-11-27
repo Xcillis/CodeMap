@@ -7,7 +7,7 @@ function duplicateState(block: Blockly.Block): Blockly.serialization.blocks.Stat
 }
 
 export function canDuplicateBlock(block: Blockly.Block): boolean {
-  if (!block.type.startsWith('cm_') || block.type === 'cm_start' || block.isInFlyout || block.isShadow() || !block.isDeletable() || !block.isMovable() || block.workspace.options.readOnly) return false;
+  if (!block.type.startsWith('cm_') || block.type === 'cm_start' || block.type === 'cm_hero_start' || block.isInFlyout || block.isShadow() || !block.isDeletable() || !block.isMovable() || block.workspace.options.readOnly) return false;
   const state = duplicateState(block);
   if (!state) return false;
   const counts: Record<string, number> = {};
@@ -53,7 +53,7 @@ export function registerDuplicateMenu(): void {
     id, scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK, weight: 1,
     displayText: 'Duplizieren',
     preconditionFn: ({ block }) => {
-      if (!block?.type.startsWith('cm_') || block.type === 'cm_start' || block.isInFlyout) return 'hidden';
+      if (!block?.type.startsWith('cm_') || block.type === 'cm_start' || block.type === 'cm_hero_start' || block.isInFlyout) return 'hidden';
       return canDuplicateBlock(block) ? 'enabled' : 'disabled';
     },
     callback: ({ block }) => { if (block) duplicateBlock(block); },

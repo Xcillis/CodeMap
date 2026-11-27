@@ -272,7 +272,7 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, summary:focu
 
 .frostmolch-avatar { background: linear-gradient(135deg, #b3f0ff, #387da7); }
 /* The player editor reserves a real world-camera viewport; it never covers the actor. */
-#village-editor { position: fixed; inset: 10px 10px 10px auto; width: min(580px, 47vw); z-index: 65; overflow: auto; padding: 14px; border: 2px solid #d9bd68; border-radius: 12px; background: #142e32; color: #fff4d5; box-sizing: border-box; font: 15px/1.45 system-ui, sans-serif; }
+#village-editor { position: fixed; inset: 12px; width: auto; z-index: 65; overflow: auto; padding: 14px; border: 2px solid #d9bd68; border-radius: 12px; background: #142e32; color: #fff4d5; box-sizing: border-box; font: 15px/1.45 system-ui, sans-serif; }
 #village-editor[hidden] { display: none; }
 #village-editor button { min-height: 44px; font-size: 14px; padding: 8px 12px; border: 1px solid #8eaa97; border-radius: 5px; color: #fff4d5; background: #28494c; cursor: pointer; touch-action: manipulation; }
 #village-editor button:disabled { opacity: .5; cursor: not-allowed; }
@@ -286,6 +286,20 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, summary:focu
 #village-editor summary { cursor: pointer; color: #f0d981; min-height: 30px; font-weight: 700; }
 #village-intro { font-size: 14px; }
 .village-editor-meta { display: flex; justify-content: space-between; gap: 10px; margin: 8px 0; }
+#village-editor [aria-pressed='true'] { color: #142e32; background: #eed575; font-weight: bold; }
+#village-blocks { position: relative; width: 100%; height: max(460px, 62vh); border: 1px solid #6d9a96; border-radius: 6px; overflow: hidden; background: #fff; }
+#village-blocks .blocklyToolboxDiv { position: absolute; z-index: 1; }
+#village-block-help { font-size: 13px; }
+.village-text-layout { display: grid; grid-template-columns: minmax(210px, 26%) minmax(0, 1fr); gap: 14px; }
+#village-library { max-height: 62vh; overflow: auto; min-width: 0; padding-right: 8px; border-right: 1px solid #527d7e; }
+#village-editor #village-source { height: max(400px, 60vh); }
+#village-editor.is-running { inset: auto 12px 12px; width: min(820px, calc(100% - 24px)); margin-inline: auto; max-height: 36vh; }
+#village-editor.is-running .village-edit-only { display: none; }
+#village-editor.is-running h2 { font-size: 16px; }
+#village-editor.is-running .eyebrow { display: none; }
+#village-editor.is-running .village-editor-meta { margin: 0; }
+#village-editor.is-running .village-controls { position: static; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 0 0; }
+#village-current { overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; font: 12px Consolas, monospace; }
 #village-source, #village-execution { width: 100%; height: clamp(180px, 31vh, 420px); box-sizing: border-box; padding: 12px; margin: 4px 0 8px; overflow: auto; border: 1px solid #6d9a96; border-radius: 6px; background: #0b2026; color: #d9f3e7; font: 14px/1.6 Consolas, monospace; tab-size: 2; white-space: pre; }
 #village-execution span { display: block; }
 #village-execution .current-line { color: #fff1bb; background: #435e43; border-left: 3px solid #f3d66b; }
@@ -305,7 +319,11 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, summary:focu
 .village-job-board { margin-bottom: 24px; }
 body.village-programming #world-tools, body.village-programming #hud, body.village-programming #touch-controls, body.village-programming #interaction-hint { display: none !important; }
 @media (max-width: 999px) {
-  #village-editor { inset: 46% 0 0; width: 100%; border-radius: 12px 12px 0 0; padding: 10px; }
+  #village-editor { inset: 4px; width: auto; padding: 10px; }
+  #village-blocks { height: max(380px, 62vh); }
+  .village-text-layout { grid-template-columns: minmax(170px, 32%) minmax(0, 1fr); }
+  #village-editor.is-running { inset: auto 4px 4px; width: calc(100% - 8px); max-height: 40vh; }
+  #village-editor.is-running .village-controls { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #village-source, #village-execution { height: 170px; }
   .village-editor-header h2 { font-size: 18px; }
   .village-controls { bottom: -10px; }

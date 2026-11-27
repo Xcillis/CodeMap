@@ -3,8 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../game/events', async () => { const { EventEmitter } = await import('node:events'); return { gameEvents: new EventEmitter() }; });
 import { gameEvents } from '../game/events';
 import { VillageAutomationUi } from './VillageAutomationUi';
-import { loadProgress, saveProgramDraft } from '../gameplay/LocalProgress';
+import { loadProgress, saveProgress, saveProgramDraft } from '../gameplay/LocalProgress';
 import type { VillageRunView } from '../gameplay/VillageJobSession';
+const blocks = vi.hoisted(() => ({ source: '', change: () => {}, loads: [] as string[] }));
+vi.mock('./HeroBlockEditor', () => ({ HeroBlockEditor: class {
+  constructor(_host: HTMLElement, onChange: () => void) { blocks.change = onChange; }
+  load(_id: string, source: string) { blocks.source = source; blocks.loads.push(source); }
+  source() { return blocks.source; }
+  save() { return JSON.stringify({ draft: blocks.source }); }
+  resize() {} closeTransientUi() {} destroy() {}
+} }));
 
 let handlers: [EventTarget, string, EventListenerOrEventListenerObject][];
 beforeEach(() => {
@@ -12,6 +20,7 @@ beforeEach(() => {
   const documentAdd = document.addEventListener.bind(document); const windowAdd = window.addEventListener.bind(window);
   vi.spyOn(document, 'addEventListener').mockImplementation((name, callback, options) => { handlers.push([document, name, callback]); documentAdd(name, callback, options); });
   vi.spyOn(window, 'addEventListener').mockImplementation((name, callback, options) => { handlers.push([window, name, callback]); windowAdd(name, callback, options); });
+  saveProgress({ editorMode: 'text' }); blocks.source = ''; blocks.loads = [];
   new VillageAutomationUi();
 });
 afterEach(() => { for (const [target, name, callback] of handlers) target.removeEventListener(name, callback); gameEvents.removeAllListeners(); vi.restoreAllMocks(); });
@@ -34,7 +43,9 @@ describe('Editor der Spielfigur', () => {
   it('zeigt Codezeile, Variablen, Bedingung und transportierte Gegenstände ohne die Spielwelt zu ersetzen', () => {
     gameEvents.emit('village-job-opened', 'v01-baker', view().source);
     gameEvents.emit('village-updated', view({ status: 'paused', line: 2, step: 3, variables: { geliefert: 1 }, condition: { text: 'geliefert < benoetigt', value: true }, carried: 'flour', progress: 1 }));
-    expect(document.querySelector('.current-line')?.textContent).toContain('hero.goTo');
+    expect(document.getElementById('village-current')?.textContent).toContain('Zeile 2: hero.goTo');
+    expect(document.getElementById('village-editing')?.hidden).toBe(true);
+    expect(document.getElementById('village-editor')?.classList.contains('is-running')).toBe(true);
     expect(document.getElementById('village-variables')?.textContent).toContain('geliefert1');
     expect(document.getElementById('village-condition')?.textContent).toContain('wahr');
     expect(document.getElementById('village-progress')?.textContent).toContain('Mehlsack');
@@ -42,6 +53,30 @@ describe('Editor der Spielfigur', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     gameEvents.emit('village-job-closed'); expect(document.getElementById('village-editor')?.hidden).toBe(true);
     expect(document.body.classList.contains('village-programming')).toBe(false);
+  });
+  it('wechselt zwischen Text und Blöcken, behält Kommentare und speichert Blockentwürfe getrennt', () => {
+    const original = '// Mein Transport\nlet geliefert = 0;';
+    gameEvents.emit('village-job-opened', 'v01-baker', original);
+    click('village-mode-blocks'); expect(blocks.loads).toContain(original);
+    blocks.source = 'let geliefert = 0;'; blocks.change();
+    click('village-mode-text'); expect(source().value).toBe(original);
+    expect(loadProgress().blockWorkspaces['village:v01-baker:hero']).toBeDefined();
+    click('village-mode-blocks'); blocks.source = 'let geliefert = 0; geliefert += 1;'; blocks.change();
+    click('village-mode-text'); expect(source().value).toContain('geliefert += 1;');
+    source().value = 'while ('; click('village-mode-blocks');
+    expect(document.getElementById('village-text')?.hidden).toBe(false); expect(source().value).toBe('while (');
+    expect(document.getElementById('village-message')?.textContent).toContain('Wechsel noch nicht möglich');
+  });
+  it.each(['success', 'error', 'incomplete', 'stopped', 'idle'] as const)('blendet bei %s die große Programmierumgebung wieder ein', (status) => {
+    gameEvents.emit('village-job-opened', 'v01-baker', view().source);
+    const sizes = vi.fn(); gameEvents.on('village-layout', sizes);
+    gameEvents.emit('village-updated', view({ status: 'running' }));
+    expect(document.getElementById('village-editing')?.hidden).toBe(true);
+    expect(document.getElementById('village-stop')?.hidden).toBe(false);
+    gameEvents.emit('village-updated', view({ status }));
+    expect(document.getElementById('village-editing')?.hidden).toBe(false);
+    expect(document.getElementById('village-editor')?.classList.contains('is-running')).toBe(false);
+    expect(sizes).toHaveBeenLastCalledWith({ width: window.innerWidth, height: window.innerHeight });
   });
   it('fügt erlaubte Befehle durch Tastatur- oder Touch-Klick ein und bestätigt erst den vollständigen Nachweis', () => {
     gameEvents.emit('village-job-opened', 'v01-baker', '');

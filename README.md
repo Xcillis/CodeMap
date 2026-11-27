@@ -35,7 +35,7 @@ Der südwestliche Dorfausgang führt zum östlichen Waldweg zurück. Von dort bl
 
 ## Eigene Spielfigur im Dorf programmieren
 
-Sprich nach der Ankunft mit **Bäcker Bero bei der westlichen Bäckerei** `(640, 1450)` oder interagiere mit deren Eingang. Wähle **Eigene Figur programmieren**. Der JavaScript-Editor steht seitlich beziehungsweise auf Tablets unter einem eigenen sichtbaren Weltbereich. Du programmierst `hero`, nicht eines deiner Arkana. Die normale WASD-/Pfeil-/Touchsteuerung wird nach dem Schließen wieder freigegeben.
+Sprich nach der Ankunft mit **Bäcker Bero bei der westlichen Bäckerei** `(640, 1450)` oder interagiere mit deren Eingang. Wähle **Eigene Figur programmieren**. Der große Dorfeditor bietet **Blocksprache** und **Textmodus** für dasselbe Programm. Du programmierst `hero`, nicht eines deiner Arkana. Während der Ausführung wird die Programmierfläche ausgeblendet: Die Dorfbewegung ist sichtbar, eine kompakte Leiste bietet Pause/Weiter, Einzelschritt, Stopp und Reset. Nach Ende, Fehler oder Stopp erscheint der Editor automatisch wieder. Die normale WASD-/Pfeil-/Touchsteuerung wird nach dem Schließen freigegeben.
 
 | Auftrag | Geber | Lernschritt und sichtbare Arbeit |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ Die Aufträge werden der Reihe nach freigeschaltet und können über Personen od
 
 Das Dorf startet tagsüber und blendet allmählich in eine Abendstimmung. Der Laternenauftrag startet die Dämmerung ausdrücklich. Fenster strahlen warmes Licht aus; jede entzündete Laterne hellt ihren Bereich wirklich auf. Nach dem letzten Auftrag ist die gesamte Laternenbeleuchtung dauerhaft freigeschaltet. Die Maske arbeitet mit begrenzter Auflösung und höchstens zehn Aktualisierungen pro Sekunde; normale Innenräume bleiben separat beleuchtet.
 
-Der Dorfeditor unterstützt bewusst eine sichere JavaScript-Teilmenge: `let`, Zuweisungen, `++`, `+=`, Vergleiche, `while`, `if/else` und die erlaubten `hero`-Befehle. Es gibt keine Auswertung beliebigen JavaScripts. Die gemeinsamen Grenzen von 64 Spielaktionen und 512 Kontrollschritten stoppen Endlosschleifen. Dorfprogramme verwenden aktuell Text; Arkana behalten ihren vorhandenen Block-/Texteditor. Arbeitsprogramme laufen nur während eines geöffneten Auftrags. Es werden kein Backend, keine KI und keine dauerhafte Wirtschaftssimulation ergänzt.
+Der Dorfeditor unterstützt bewusst eine sichere JavaScript-Teilmenge: `let`, Zuweisungen, `++`, `+=`, Vergleiche, `while`, `if/else` und die erlaubten `hero`-Befehle. Dieselben Abläufe lassen sich mit einrastenden Blockly-Blöcken erstellen. Die Bibliothek hat **Bewegung, Arbeit, Wahrnehmung, Ablauf, Variablen und Operatoren**; die verfügbaren Aktionen richten sich nach dem Auftrag. Unter **Variablen** kannst du eigene Namen anlegen, Anfangswerte zuweisen, Werte setzen/ändern und Werte in Ausdrücke ziehen. Nur am Startblock verbundene Befehle laufen; lose Blöcke bleiben beim Sprachwechsel und Speichern erhalten. Ungültiger Text wird beim Wechsel nicht überschrieben. Es gibt keine Auswertung beliebigen JavaScripts. Die gemeinsamen Grenzen von 64 Spielaktionen und 512 Kontrollschritten stoppen Endlosschleifen. Arbeitsprogramme laufen nur während eines geöffneten Auftrags. Es werden kein Backend, keine KI und keine dauerhafte Wirtschaftssimulation ergänzt.
 
 ## Vom Tal in den Wald
 

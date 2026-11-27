@@ -1,0 +1,40 @@
+import * as Blockly from 'blockly/core';
+import { compilePlayerProgram } from '../programming/PlayerProgram';
+import type { VillageJobId } from '../gameplay/VillageJobs';
+import { heroToolbox, heroVariables, heroWorkspaceSource, mergeHeroWorkspace } from './HeroBlocks';
+
+/** Shares Blockly, drag/snap, variable menus and serialization with the Arkana editor. */
+export class HeroBlockEditor {
+  readonly workspace: Blockly.WorkspaceSvg;
+  private loading = false;
+  private id?: VillageJobId;
+  constructor(host: HTMLElement, onChange: () => void) {
+    this.workspace = Blockly.inject(host, {
+      toolbox: heroToolbox('v01-baker'), renderer: 'zelos', sounds: false, maxBlocks: 250,
+      media: new URL('./blockly-media/', document.baseURI).href,
+      trashcan: true, move: { scrollbars: true, drag: true, wheel: true },
+      zoom: { controls: true, wheel: false, startScale: .85, minScale: .35, maxScale: 1.4 },
+      grid: { spacing: 20, length: 2, colour: '#53716e', snap: false },
+    });
+    this.workspace.registerToolboxCategoryCallback('HERO_VARIABLES', heroVariables);
+    this.workspace.registerButtonCallback('HERO_NEW_VARIABLE', () => Blockly.Variables.createVariableButtonHandler(this.workspace));
+    this.workspace.addChangeListener((event) => { if (!this.loading && !event.isUiEvent) onChange(); });
+  }
+  load(id: VillageJobId, source: string, saved?: string): void {
+    const parsed = compilePlayerProgram(source); if (parsed.error) throw new Error(parsed.error);
+    this.loading = true;
+    try {
+      if (this.id !== id) this.workspace.clear();
+      this.id = id;
+      this.workspace.updateToolbox(heroToolbox(id));
+      mergeHeroWorkspace(this.workspace, parsed.nodes!, source, saved);
+      this.workspace.clearUndo();
+    } finally { this.loading = false; }
+    this.resize();
+  }
+  source(): string { return heroWorkspaceSource(this.workspace); }
+  save(source: string): string { return JSON.stringify({ ...Blockly.serialization.workspaces.save(this.workspace), cmHeroSource: source }); }
+  resize(): void { Blockly.svgResize(this.workspace); }
+  closeTransientUi(): void { this.workspace.hideChaff(true); }
+  destroy(): void { this.workspace.dispose(); }
+}
