@@ -16,7 +16,7 @@ const variableField = { type: 'field_variable', name: 'VAR', variable: 'geliefer
 const valueInput = (name: string) => ({ type: 'input_value', name });
 const statementInput = (name: string) => ({ type: 'input_statement', name, check: 'HeroAction' });
 const statement = { previousStatement: 'HeroAction', nextStatement: 'HeroAction' };
-Blockly.defineBlocksWithJsonArray([
+const HERO_BLOCK_DEFINITIONS = [
   { type: 'cm_hero_start', message0: 'Wenn Programm ausgeführt wird', nextStatement: 'HeroAction', colour: CATEGORY_COLORS.flow },
   ...Object.entries(HERO_ACTION_LABELS).map(([method, label]) => ({ type: `cm_hero_${method}`, message0: method === 'goTo' ? `${label} %1` : label,
     ...(method === 'goTo' ? { args0: [valueInput('TARGET')] } : {}), ...statement, colour: method === 'goTo' || method === 'nextLantern' ? CATEGORY_COLORS.movement : CATEGORY_COLORS.work, tooltip: `hero.${method} · Steuert deine eigene Spielfigur.` })),
@@ -33,7 +33,10 @@ Blockly.defineBlocksWithJsonArray([
   { type: 'cm_hero_while', message0: 'solange %1', args0: [valueInput('CONDITION')], message1: '%1', args1: [statementInput('BODY')], ...statement, colour: CATEGORY_COLORS.flow, tooltip: 'Vor jedem Durchlauf prüfen. Bei falsch geht es unter der Schleife weiter.' },
   { type: 'cm_hero_if', message0: 'falls %1', args0: [valueInput('CONDITION')], message1: 'dann %1', args1: [statementInput('THEN')], ...statement, colour: CATEGORY_COLORS.flow },
   { type: 'cm_hero_if_else', message0: 'falls %1', args0: [valueInput('CONDITION')], message1: 'dann %1', args1: [statementInput('THEN')], message2: 'sonst %1', args2: [statementInput('ELSE')], ...statement, colour: CATEGORY_COLORS.flow },
-]);
+];
+Blockly.defineBlocksWithJsonArray(HERO_BLOCK_DEFINITIONS);
+const heroColors = new Map(HERO_BLOCK_DEFINITIONS.map((definition) => [definition.type, definition.colour]));
+export const heroBlockColor = (type: string): string | undefined => heroColors.get(type);
 
 type State = Blockly.serialization.blocks.State;
 const block = (type: string, fields?: State['fields']): State => ({ type: `cm_hero_${type}`, ...(fields ? { fields } : {}) });

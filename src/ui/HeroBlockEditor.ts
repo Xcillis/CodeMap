@@ -1,7 +1,8 @@
 import * as Blockly from 'blockly/core';
 import { compilePlayerProgram } from '../programming/PlayerProgram';
 import type { VillageJobId } from '../gameplay/VillageJobs';
-import { heroToolbox, heroVariables, heroWorkspaceSource, mergeHeroWorkspace } from './HeroBlocks';
+import { heroBlockColor, heroToolbox, heroVariables, heroWorkspaceSource, mergeHeroWorkspace } from './HeroBlocks';
+import { categoryColorsNeedRefresh, enforceBlockCategoryColors } from './BlockCategoryColors';
 
 /** Shares Blockly, drag/snap, variable menus and serialization with the Arkana editor. */
 export class HeroBlockEditor {
@@ -18,7 +19,10 @@ export class HeroBlockEditor {
     });
     this.workspace.registerToolboxCategoryCallback('HERO_VARIABLES', heroVariables);
     this.workspace.registerButtonCallback('HERO_NEW_VARIABLE', () => Blockly.Variables.createVariableButtonHandler(this.workspace));
-    this.workspace.addChangeListener((event) => { if (!this.loading && !event.isUiEvent) onChange(); });
+    this.workspace.addChangeListener((event) => {
+      if (categoryColorsNeedRefresh(event)) enforceBlockCategoryColors(this.workspace, heroBlockColor);
+      if (!this.loading && !event.isUiEvent) onChange();
+    });
   }
   load(id: VillageJobId, source: string, saved?: string): void {
     const parsed = compilePlayerProgram(source); if (parsed.error) throw new Error(parsed.error);
@@ -28,13 +32,14 @@ export class HeroBlockEditor {
       this.id = id;
       this.workspace.updateToolbox(heroToolbox(id));
       mergeHeroWorkspace(this.workspace, parsed.nodes!, source, saved);
+      enforceBlockCategoryColors(this.workspace, heroBlockColor);
       this.workspace.clearUndo();
     } finally { this.loading = false; }
     this.resize();
   }
   source(): string { return heroWorkspaceSource(this.workspace); }
   save(source: string): string { return JSON.stringify({ ...Blockly.serialization.workspaces.save(this.workspace), cmHeroSource: source }); }
-  resize(): void { Blockly.svgResize(this.workspace); }
+  resize(): void { enforceBlockCategoryColors(this.workspace, heroBlockColor); Blockly.svgResize(this.workspace); }
   closeTransientUi(): void { this.workspace.hideChaff(true); }
   destroy(): void { this.workspace.dispose(); }
 }

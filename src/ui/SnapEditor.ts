@@ -8,6 +8,7 @@ import { registerDuplicateMenu } from './DuplicateBlock';
 import type { SkillId } from '../gameplay/ArkanaCatalog';
 import { ACTIONS, actionForBlock, actionForCommand, actionLabel } from '../combat/ActionCatalog';
 import { ABILITIES, isAbility } from '../combat/Abilities';
+import { categoryColorsNeedRefresh, enforceBlockCategoryColors } from './BlockCategoryColors';
 
 const CONDITION_BLOCKS: Record<ConditionId, string> = { pathAheadClear: 'cm_if_ahead', enemyAdjacent: 'cm_if', pathRightClear: 'cm_if_path', allyInjured: 'cm_if_injured', enemyBurning: 'cm_if_burning', enemyAlive: 'cm_if_alive', enemyChilled: 'cm_if_chilled', enemyFrozen: 'cm_if_frozen', allyBurning: 'cm_if_ally_burning', waterAhead: 'cm_if_water', iceAhead: 'cm_if_ice' };
 const conditionForBlock = (type: string) => (Object.keys(CONDITION_BLOCKS) as ConditionId[]).find((condition) => CONDITION_BLOCKS[condition] === type);
@@ -18,7 +19,7 @@ Blockly.setLocale(Object.entries(German).reduce<Record<string, string>>((message
   return messages;
 }, {}));
 registerDuplicateMenu();
-Blockly.defineBlocksWithJsonArray([
+const ARKANA_BLOCK_DEFINITIONS = [
   { type: 'cm_start', message0: 'Wenn Programm ausgeführt wird', nextStatement: 'Action', colour: CATEGORY_COLORS.flow, tooltip: 'Nur die hier verbundenen Blöcke werden ausgeführt.' },
   ...(Object.keys(ACTIONS) as (keyof typeof ACTIONS)[]).map((action) => {
     const definition = ACTIONS[action];
@@ -33,7 +34,10 @@ Blockly.defineBlocksWithJsonArray([
   { type: 'cm_if_ahead', message0: 'falls Weg voraus frei', message1: 'dann %1', args1: [{ type: 'input_statement', name: 'THEN', check: 'Action' }], message2: 'sonst %1', args2: [{ type: 'input_statement', name: 'ELSE', check: 'Action' }], previousStatement: 'Action', nextStatement: 'Action', colour: CATEGORY_COLORS.senses, tooltip: 'Ist das Feld in Blickrichtung frei? Steine, Kartenränder und andere Wesen ergeben nein.' },
   { type: 'cm_if_path', message0: 'falls Weg rechts frei', message1: 'dann %1', args1: [{ type: 'input_statement', name: 'THEN', check: 'Action' }], message2: 'sonst %1', args2: [{ type: 'input_statement', name: 'ELSE', check: 'Action' }], previousStatement: 'Action', nextStatement: 'Action', colour: CATEGORY_COLORS.senses, tooltip: 'Ist das rechte Nachbarfeld frei? Steine, Kartenrand und andere Wesen ergeben nein.' },
   ...(['allyInjured', 'enemyBurning', 'enemyAlive', 'enemyChilled', 'enemyFrozen', 'allyBurning', 'waterAhead', 'iceAhead'] as const).map((condition) => ({ type: CONDITION_BLOCKS[condition], message0: `falls ${CONDITION_NAMES[condition]}`, message1: 'dann %1', args1: [{ type: 'input_statement', name: 'THEN', check: 'Action' }], message2: 'sonst %1', args2: [{ type: 'input_statement', name: 'ELSE', check: 'Action' }], previousStatement: 'Action', nextStatement: 'Action', colour: CATEGORY_COLORS.senses, tooltip: 'Prüft den aktuellen Zustand vor der Entscheidung neu.' })),
-]);
+];
+Blockly.defineBlocksWithJsonArray(ARKANA_BLOCK_DEFINITIONS);
+const arkanaColors = new Map(ARKANA_BLOCK_DEFINITIONS.map((definition) => [definition.type, definition.colour]));
+export const arkanaBlockColor = (type: string): string | undefined => arkanaColors.get(type);
 
 const initWhile = Blockly.Blocks.cm_while.init;
 Blockly.Blocks.cm_while.init = function (this: Blockly.Block): void {
@@ -181,6 +185,7 @@ export class SnapEditor {
       grid: { spacing: 20, length: 2, colour: '#53716e', snap: false },
     });
     this.workspace.addChangeListener((event) => {
+      if (categoryColorsNeedRefresh(event)) enforceBlockCategoryColors(this.workspace, arkanaBlockColor);
       if (!this.loading && !event.isUiEvent) onChange();
     });
   }
@@ -195,6 +200,7 @@ export class SnapEditor {
       if (saved) Blockly.serialization.workspaces.load(mergeProgramWorkspace(saved, nodes, actor), this.workspace);
       else loadNodes(this.workspace, nodes, actor);
       labelAttacks(this.workspace, actor);
+      enforceBlockCategoryColors(this.workspace, arkanaBlockColor);
       this.workspace.clearUndo();
     } finally { this.loading = false; }
     this.resize();
@@ -205,7 +211,7 @@ export class SnapEditor {
     const top = this.workspace.getTopBlocks(false);
     return top.some((block) => block.type !== 'cm_start') || top.filter((block) => block.type === 'cm_start').length > 1;
   }
-  resize(): void { Blockly.svgResize(this.workspace); }
+  resize(): void { enforceBlockCategoryColors(this.workspace, arkanaBlockColor); Blockly.svgResize(this.workspace); }
   closeTransientUi(): void { this.workspace.hideChaff(true); }
   setReadOnly(readOnly: boolean): void { this.workspace.setIsReadOnly(readOnly); }
   highlight(path?: string): void { this.workspace.highlightBlock(path ? blockAtPath(this.workspace, path)?.id ?? null : null); }
