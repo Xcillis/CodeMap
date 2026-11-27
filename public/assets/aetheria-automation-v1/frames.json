@@ -1,0 +1,72 @@
+{
+  "props": {
+    "file": "props.png",
+    "width": 1536,
+    "height": 1024,
+    "frames": {
+      "flour": {
+        "x": 99,
+        "y": 68,
+        "width": 314,
+        "height": 372
+      },
+      "bucket": {
+        "x": 614,
+        "y": 78,
+        "width": 301,
+        "height": 364
+      },
+      "apples": {
+        "x": 1097,
+        "y": 102,
+        "width": 365,
+        "height": 325
+      },
+      "books": {
+        "x": 78,
+        "y": 592,
+        "width": 374,
+        "height": 359
+      },
+      "lampOff": {
+        "x": 650,
+        "y": 531,
+        "width": 242,
+        "height": 460
+      },
+      "lampOn": {
+        "x": 1163,
+        "y": 531,
+        "width": 242,
+        "height": 460
+      }
+    },
+    "sha256": "d2c9a5c5211d11eb7076f4c38ab13f22edcfa7a4d922c3a1e283d9b31638234f"
+  },
+  "people": {
+    "file": "people.png",
+    "width": 2172,
+    "height": 724,
+    "frames": {
+      "baker": {
+        "x": 173,
+        "y": 14,
+        "width": 475,
+        "height": 701
+      },
+      "merchant": {
+        "x": 885,
+        "y": 12,
+        "width": 403,
+        "height": 703
+      },
+      "keeper": {
+        "x": 1593,
+        "y": 13,
+        "width": 462,
+        "height": 701
+      }
+    },
+    "sha256": "80cf9cf522228a71b0972ed9499989d3d6d31ad1a370e3137388c0c2dc5c2f5f"
+  }
+}

@@ -271,3 +271,42 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, summary:focu
 .quest-replay-actions { display: flex; flex-wrap: wrap; gap: .5rem; padding: .5rem 1rem 1rem; }
 
 .frostmolch-avatar { background: linear-gradient(135deg, #b3f0ff, #387da7); }
+/* The player editor reserves a real world-camera viewport; it never covers the actor. */
+#village-editor { position: fixed; inset: 10px 10px 10px auto; width: min(580px, 47vw); z-index: 65; overflow: auto; padding: 14px; border: 2px solid #d9bd68; border-radius: 12px; background: #142e32; color: #fff4d5; box-sizing: border-box; font: 15px/1.45 system-ui, sans-serif; }
+#village-editor[hidden] { display: none; }
+#village-editor button { min-height: 44px; font-size: 14px; padding: 8px 12px; border: 1px solid #8eaa97; border-radius: 5px; color: #fff4d5; background: #28494c; cursor: pointer; touch-action: manipulation; }
+#village-editor button:disabled { opacity: .5; cursor: not-allowed; }
+#village-editor h2 { margin: 0; font-size: 21px; }
+#village-editor h3 { margin-top: 0; }
+#village-editor p { margin: 8px 0; white-space: pre-line; }
+#village-editor .eyebrow { margin: 0; font-size: 12px; }
+.village-editor-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.village-owner { padding: 8px; border-left: 4px solid #ecd66e; background: #23464a; }
+#village-editor details { border: 1px solid #527d7e; border-radius: 7px; padding: 8px; margin: 8px 0; }
+#village-editor summary { cursor: pointer; color: #f0d981; min-height: 30px; font-weight: 700; }
+#village-intro { font-size: 14px; }
+.village-editor-meta { display: flex; justify-content: space-between; gap: 10px; margin: 8px 0; }
+#village-source, #village-execution { width: 100%; height: clamp(180px, 31vh, 420px); box-sizing: border-box; padding: 12px; margin: 4px 0 8px; overflow: auto; border: 1px solid #6d9a96; border-radius: 6px; background: #0b2026; color: #d9f3e7; font: 14px/1.6 Consolas, monospace; tab-size: 2; white-space: pre; }
+#village-execution span { display: block; }
+#village-execution .current-line { color: #fff1bb; background: #435e43; border-left: 3px solid #f3d66b; }
+.village-debug { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #203d43; padding: 10px; border-radius: 6px; font-size: 13px; }
+.village-debug dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; margin: 6px 0 0; }
+.village-debug dt { overflow-wrap: anywhere; }
+.village-debug dd { margin: 0; font-weight: bold; color: #f7df87; }
+#village-condition { overflow-wrap: anywhere; font-family: Consolas, monospace; }
+#village-message { border-left: 3px solid #d8bd68; padding-left: 9px; }
+.village-controls { position: sticky; bottom: -14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 10px -2px -2px; padding: 10px 0; background: #142e32; border-top: 1px solid #668b84; }
+#village-run, #village-next { background: #eed575; color: #163436; font-weight: bold; }
+#village-next { grid-column: 1 / -1; }
+.village-command { display: grid; text-align: left; width: 100%; margin: 7px 0; gap: 4px; }
+.village-command code { font: 13px Consolas, monospace; white-space: pre-wrap; color: #f5da84; }
+.village-command span { font-size: 13px; }
+.village-success { background: #234b3e; border: 2px solid #a8ce80; border-radius: 8px; padding: 12px; margin: 10px 0; }
+.village-job-board { margin-bottom: 24px; }
+body.village-programming #world-tools, body.village-programming #hud, body.village-programming #touch-controls, body.village-programming #interaction-hint { display: none !important; }
+@media (max-width: 999px) {
+  #village-editor { inset: 46% 0 0; width: 100%; border-radius: 12px 12px 0 0; padding: 10px; }
+  #village-source, #village-execution { height: 170px; }
+  .village-editor-header h2 { font-size: 18px; }
+  .village-controls { bottom: -10px; }
+}

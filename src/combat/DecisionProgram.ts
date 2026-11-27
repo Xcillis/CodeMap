@@ -1,8 +1,10 @@
 import { isArkanId } from '../gameplay/ArkanaCatalog';
 import type { ActionPlanResult, ArkanId, CombatAction, ProgramBlock, ProgramNode, ProgramStep } from './types';
 import { actionForCommand, actionMethod } from './ActionCatalog';
+import { tokenizeProgram } from '../programming/ProgramTokens';
+import { MAX_PROGRAM_ACTIONS } from '../programming/ExecutionBudget';
 
-export const MAX_PROGRAM_ACTIONS = 64;
+export { MAX_PROGRAM_ACTIONS };
 
 export function programCost(nodes: readonly ProgramNode[]): number {
   return nodes.reduce((sum, node) => sum + (node.kind === 'action' ? 1 : node.kind === 'repeat' ? node.count * programCost(node.body) : node.kind === 'while' ? Math.max(1, programCost(node.body)) : Math.max(programCost(node.then), programCost(node.otherwise))), 0);
@@ -17,19 +19,8 @@ export const hasWhile = (nodes: readonly ProgramNode[]): boolean => nodes.some((
 export function compileActionPlan(source: string, expectedActor?: ArkanId): ActionPlanResult {
   try {
     if (source.length > 8000) throw new Error('Das Programm ist zu lang (maximal 8000 Zeichen).');
-    const tokens: string[] = [];
-    const positions: number[] = [];
+    const { tokens, positions } = tokenizeProgram(source, 'arkana');
     const sourceMap: Record<string, number> = {};
-    const pattern = /\s*(=>|[a-zA-Z_]\w*|\d+|[().,;{}])/gy;
-    let end = 0;
-    while (end < source.length && source.slice(end).trim()) {
-      pattern.lastIndex = end;
-      const token = pattern.exec(source);
-      if (!token) throw new Error('Unbekanntes Zeichen im Programm. Erlaubt sind Arkan-Befehle, repeat, while und if/else.');
-      tokens.push(token[1]);
-      positions.push(pattern.lastIndex - token[1].length);
-      end = pattern.lastIndex;
-    }
     let cursor = 0;
     let actor = expectedActor;
     const take = (value: string) => {

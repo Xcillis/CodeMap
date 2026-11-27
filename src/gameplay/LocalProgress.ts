@@ -74,6 +74,7 @@ function replaceAdventure(next: StoredProgress, backupCurrent: boolean): Adventu
 export function startNewAdventure(): AdventureChange {
   const current = loadProgress();
   const hasProgress = current.campaign.introduced || current.campaign.owned.length > 0 || current.campaign.completed.length > 0
+    || current.campaign.village.completed.length > 0
     || current.campaign.discovered.length > 0 || current.campaign.introductions.length > 0 || current.questCompleted
     || current.campaign.legacyProgress.completed.length > 0 || current.campaign.legacyProgress.discovered.length > 0
     || Object.keys(current.programs).length > 0 || Object.keys(current.blockWorkspaces).length > 0;

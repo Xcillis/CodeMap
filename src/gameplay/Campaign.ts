@@ -7,12 +7,14 @@ import { QUEST_GIVERS, QUEST_ROUTES, forestAccessible, giverLessons, isQuestGive
 import { REGIONS, isRegionId, type RegionId } from './WorldRegions';
 import { INTERIORS, isInteriorId, VILLAGE_BUILDINGS, VILLAGE_RESIDENTS, type InteriorId } from './VillagePlaces';
 import { worldSignDialog } from './WorldSigns';
+import { getVillageJob, isVillageJobId, jobReady, normalizeVillageProgress, VILLAGE_JOBS, type VillageJobId, type VillageProgress } from './VillageJobs';
 
 export interface CampaignState {
   version: 2;
   worldVersion: 1;
   lessonRevision: 2;
   movementVersion: 2;
+  village: VillageProgress;
   legacyPassKnowledge?: true;
   region: RegionId;
   interior?: InteriorId;
@@ -61,7 +63,7 @@ export function normalizeCampaign(value: unknown, legacyIntroduction = false): C
   const legacyProgress = { completed: legacyIds(legacy.completed), discovered: legacyIds(legacy.discovered) };
   const team = Array.isArray(raw.team) ? [...new Set(raw.team)].filter((id): id is string => typeof id === 'string' && owned.some((item) => item.id === id)).slice(0, teamCapacity(completed, introductions, legacyProgress.completed)) : [];
   return { version: 2, worldVersion: 1, lessonRevision: 2, movementVersion: 2, ...(legacyPassKnowledge ? { legacyPassKnowledge: true as const } : {}), region, ...(region === 'village' && isInteriorId(raw.interior) ? { interior: raw.interior } : {}), legacyForestAccess, introduced: raw.introduced === true || (raw.introduced === undefined && legacyIntroduction), owned, team,
-    discovered: [...new Set([...(raw.version === 2 ? lessonIds(raw.discovered) : []), ...completed])], completed, introductions, legacyProgress };
+    discovered: [...new Set([...(raw.version === 2 ? lessonIds(raw.discovered) : []), ...completed])], completed, introductions, legacyProgress, village: normalizeVillageProgress(raw.village) };
 }
 
 export class Campaign {
@@ -74,12 +76,17 @@ export class Campaign {
   get interior(): InteriorId | undefined { return this.state.interior; }
   get forestUnlocked(): boolean { return forestAccessible(this.state.completed, this.state.legacyForestAccess); }
   get availableEncounters() { return availableArkanaEncounters(this.state); }
+  get villageProgress(): VillageProgress { return structuredClone(this.state.village); }
   get teamLimit(): number { return teamCapacity(this.state.completed, this.state.introductions, this.state.legacyProgress.completed); }
   get activeTeam(): OwnedArkana[] { return this.state.team.map((id) => this.state.owned.find((item) => item.id === id)!).filter(Boolean).map((item) => structuredClone(item)); }
   get objective(): string {
     if (!this.state.introduced) return 'Sprich mit Arkanist Eldren an der Akademie.';
     if (!this.has('glutling')) return 'Finde Glutling am westlichen Akademieweg und nimm es in deine Sammlung auf.';
-    if (this.region === 'village') return this.interior ? `${INTERIORS[this.interior].name}: Sprich mit den Bewohnern. Durch die südliche Tür kommst du ins Dorf zurück.` : 'Erkunde Auenquell: Besuche Gasthaus, Werkstatt und Bibliothek. Der Weg im Südwesten führt zurück in den Aetherwald.';
+    if (this.region === 'village') {
+      if (this.interior) return `${INTERIORS[this.interior].name}: Sprich mit den Bewohnern. Durch die südliche Tür kommst du ins Dorf zurück.`;
+      const next = VILLAGE_JOBS.find((job) => !this.state.village.completed.includes(job.id));
+      return next ? `Dorfauftrag ${VILLAGE_JOBS.indexOf(next) + 1}/4: ${next.title}. Sprich mit ${next.giver}${next.person === 'baker' ? ' an der Bäckerei im Westen' : next.person === 'pia' ? ' am Brunnen' : next.person === 'merchant' ? ' am Markt' : ' am östlichen Dorfweg'}.` : 'Auenquell ist versorgt und die Laternen sind freigeschaltet. Du kannst Dorfaufträge wiederholen, Häuser besuchen oder in den Wald zurückreisen.';
+    }
     if (this.region === 'valley') {
       if (!this.state.completed.includes('q01-glutspur')) return 'Bewegungstutorial: Sprich mit Eldren an der Talakademie.';
       if (!this.state.completed.includes('q02-basisangriff')) return 'Angriffstutorial: Kehre zu Eldren an der Talakademie zurück.';
@@ -99,6 +106,18 @@ export class Campaign {
     this.state.discovered = [...new Set([...this.state.discovered, ...giverLessons(id)])]; return true;
   }
   has(species: ArkanId): boolean { return this.state.owned.some((item) => item.speciesId === species); }
+  villageJobDialog(id: VillageJobId): CampaignDialog {
+    const job = getVillageJob(id); const index = VILLAGE_JOBS.indexOf(job);
+    const ready = this.region === 'village' && !this.interior && jobReady(id, this.state.village) && !this.active;
+    const done = this.state.village.completed.includes(id);
+    return { speaker: job.giver.toUpperCase(), text: ready ? `${done ? 'Danke, dein Auftrag ist bereits abgeschlossen. Du kannst ihn erneut üben.\n\n' : ''}Dorfauftrag ${index + 1}/4 · ${job.title}\n\n${job.introduction}` : `Erledige zuerst „${VILLAGE_JOBS[Math.max(0, index - 1)].title}“. Die Dorfaufträge bauen aufeinander auf.`,
+      ...(ready ? { action: `village-job:${id}` as const, actionLabel: done ? 'Auftrag erneut üben' : 'Eigene Figur programmieren' } : {}) };
+  }
+  finishVillageJob(id: VillageJobId, trials: number): boolean {
+    if (this.region !== 'village' || this.interior || !jobReady(id, this.state.village) || trials < getVillageJob(id).trials || this.active) return false;
+    if (!this.state.village.completed.includes(id)) this.state.village.completed.push(id);
+    this.state.village.nightLights = this.state.village.completed.includes('v04-lanterns'); return true;
+  }
   toggleTeam(id: string): string {
     if (this.active) return 'Das Team kann während einer Begegnung nicht verändert werden.';
     const found = this.state.owned.find((item) => item.id === id);
@@ -234,15 +253,18 @@ export class Campaign {
     return '';
   }
   interact(target: string): CampaignDialog {
+    if (target.startsWith('job:') && this.region === 'village' && !this.interior && isVillageJobId(target.slice(4))) return this.villageJobDialog(target.slice(4) as VillageJobId);
     const sign = worldSignDialog(target, this.region, this.interior);
     if (sign) return sign;
     if (target === 'leave-house' && this.interior) return { speaker: 'AUSGANG', text: 'Die Tür führt zurück vor dieses Haus in Auenquell.', action: 'leave-house', actionLabel: 'Haus verlassen' };
     if (target === 'village-road' && this.region === 'forest') return { speaker: 'WEG NACH AUENQUELL', text: 'Der Wald lichtet sich. Dahinter liegen der Marktplatz, das Gasthaus und die Werkstätten von Auenquell. Der Rückweg bleibt offen.', action: 'travel-village', actionLabel: 'Nach Auenquell reisen' };
     if (target.startsWith('door:') && this.region === 'village' && !this.interior) {
       const house = VILLAGE_BUILDINGS.find((item) => item.id === target.slice(5));
+      if (house?.id === 'cottage-west') return this.villageJobDialog('v01-baker');
       if (house) return house.interior ? { speaker: house.name.toUpperCase(), text: 'Die Tür steht Besuchern offen. Betritt das Haus und sprich mit den Menschen darin.', action: `enter-${house.interior}`, actionLabel: 'Haus betreten' } : { speaker: house.name.toUpperCase(), text: 'Dieses Haus ist privat. Das Gasthaus, die Werkstatt und die Bibliothek kannst du besuchen.' };
     }
     if (target.startsWith('resident:') && this.region === 'village') {
+      if (target === 'resident:pia' && !this.interior) return this.villageJobDialog('v02-garden');
       const resident = VILLAGE_RESIDENTS.find((person) => person.id === target.slice(9) && person.interior === this.interior);
       if (resident) return { speaker: resident.name.toUpperCase(), text: resident.text };
     }

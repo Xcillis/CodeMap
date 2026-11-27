@@ -1,6 +1,6 @@
 # CodeMap – lokaler RPG-Prototyp
 
-Phaser-/TypeScript-RPG mit drei verbundenen Gebieten, 26 spielbaren Lernquests, vier sammelbaren Arkana und einem Block-/Texteditor. Alles funktioniert lokal. Der [Gebietsplan](docs/CodeMap_Gebietsplan.md) beschreibt Questgeber, Voraussetzungen und Reisewege; die [Lernprogression](docs/CodeMap_Lernprogression.md) erklärt die didaktische Struktur.
+Phaser-/TypeScript-RPG mit drei verbundenen Gebieten, 26 Arkana-Lernquests, vier Dorfaufträgen für die eigene Spielfigur, vier sammelbaren Arkana und einem Block-/Texteditor für die Arkana. Alles funktioniert lokal. Der [Gebietsplan](docs/CodeMap_Gebietsplan.md) beschreibt Questgeber, Voraussetzungen und Reisewege; die [Lernprogression](docs/CodeMap_Lernprogression.md) erklärt die didaktische Struktur.
 
 ## Lokal starten
 
@@ -29,9 +29,28 @@ Die **Holzwegweiser im Wald** lassen sich in der Nähe mit **E**, **Leertaste** 
 
 Folge dem südlichen Waldweg ganz nach Osten bis zum Reisestein **Dorf Auenquell** bei `(3020, 1700)`. Interagiere mit **E**, **Leertaste** oder der Touch-Aktion und wähle **Nach Auenquell reisen**. Das Dorf ist mit 3200 × 2080 Weltpixeln so groß wie der Wald und umfasst acht unterschiedliche Häuser, einen Marktplatz, Brunnen, Marktstand und Gärten. Ein zusätzlicher Questabschluss ist für diesen Dorfbesuch nicht erforderlich, sobald der Wald erreichbar ist.
 
-**Gasthaus, Jorins Werkstatt und Bibliothek** sind mit „Tür · Betretbar“ markiert. Gehe zur Haustür, interagiere und wähle **Haus betreten**. Jeder Innenraum hat eine eigene Karte, Einrichtung und eine ansprechbare Person. Die Tür im Süden führt wieder vor dasselbe Haus. Die übrigen Gebäude sind ausdrücklich als Privathäuser gekennzeichnet. Auf dem Marktplatz hilft Gärtnerin Pia bei der Orientierung.
+**Gasthaus, Jorins Werkstatt und Bibliothek** sind mit „Tür · Betretbar“ markiert. Gehe zur Haustür, interagiere und wähle **Haus betreten**. Jeder Innenraum hat eine eigene Karte, Einrichtung und eine ansprechbare Person. Die Tür im Süden führt wieder vor dasselbe Haus. Die Bäckerei im Westen nimmt Lieferungen vor dem Eingang an; vier andere Häuser bleiben privat. Auf dem Marktplatz wartet Gärtnerin Pia.
 
-Der südwestliche Dorfausgang führt zum östlichen Waldweg zurück. Von dort bleibt der Rückweg ins Tal erreichbar. Gebiet und Innenraum werden gespeichert; Sammlung, Team, Questfortschritt und Programmentwürfe bleiben erhalten. Die neuen [Dorf-Assets samt vollständigen Imagegen-Prompts](public/assets/aetheria-village-v1/README.md) liegen lokal im Projekt. Auenquell bildet den Kartenrahmen für spätere Lernquests zu eigenen Blöcken; deren Programmiersystem gehört noch nicht zu diesem Gebietsausbau.
+Der südwestliche Dorfausgang führt zum östlichen Waldweg zurück. Von dort bleibt der Rückweg ins Tal erreichbar. Gebiet und Innenraum werden gespeichert; Sammlung, Team, Questfortschritt und Programmentwürfe bleiben erhalten. Die [Dorf-Assets](public/assets/aetheria-village-v1/README.md) und neuen [Automatisierungs-Assets einschließlich Imagegen-Prompts](public/assets/aetheria-automation-v1/README.md) liegen lokal im Projekt.
+
+## Eigene Spielfigur im Dorf programmieren
+
+Sprich nach der Ankunft mit **Bäcker Bero bei der westlichen Bäckerei** `(640, 1450)` oder interagiere mit deren Eingang. Wähle **Eigene Figur programmieren**. Der JavaScript-Editor steht seitlich beziehungsweise auf Tablets unter einem eigenen sichtbaren Weltbereich. Du programmierst `hero`, nicht eines deiner Arkana. Die normale WASD-/Pfeil-/Touchsteuerung wird nach dem Schließen wieder freigegeben.
+
+| Auftrag | Geber | Lernschritt und sichtbare Arbeit |
+| --- | --- | --- |
+| 1. Mehl für die Bäckerei | Bero | `let`, Anfangswert, Zuweisung und Zähler; zwei Mehlsäcke vom Lager zur Bäckerei tragen |
+| 2. Wasser für Pias Garten | Pia am Brunnen | Variablen in `while`; Wasserbedarf 2, 5 und 3 mit demselben Programm erfüllen |
+| 3. Ordnung auf dem Markt | Ivo am Markt | `if/else` innerhalb von `while`; wechselnde Apfel-/Bücherfolgen richtig einlagern |
+| 4. Licht für Auenquell | Lene am östlichen Dorfweg | Selbstständiger Nachweis; 3, 4 und 5 Laternen in wechselnder Reihenfolge prüfen und nur erloschene anzünden |
+
+**Programm ausführen**, **Nächster Schritt**, **Pause/Weiter**, **Stopp** und **Zurücksetzen** steuern die Ausführung. Der aktuelle Code, Variablenwerte, die letzte Bedingung mit wahr/falsch und echte Lieferungen beziehungsweise Kontrollen sind sichtbar. Ziele beginnen ausgeklappt und minimieren sich beim Start; Tipps und Befehlsbibliothek bleiben ausklappbar. Ein Klick oder Tippen auf einen Bibliothekseintrag fügt ihn ein. Jede Bewegung wird sichtbar mit Wegfindung und den vorhandenen Kollisionen ausgeführt. Erst nach Ankunft kann eine Aufnahme oder Ablage stattfinden.
+
+Die Aufträge werden der Reihe nach freigeschaltet und können über Personen oder Questjournal wiederholt werden. Bei Auftrag 2–4 führt **Nächste Situation prüfen** dasselbe Programm in drei Varianten aus. Ändert sich der Code, beginnt der Nachweis erneut. Ein richtig gesetzter Zähler ohne echte Arbeit genügt nicht; umgekehrt muss der Zähler nach jeder erledigten Arbeit erhöht werden. Erfolge und Beleuchtungsfreigabe bleiben gespeichert. Neue Begriffe erscheinen mit Beispielen im Charakterfenster. Entwürfe verwenden eigene `village:…:hero`-Speicherplätze.
+
+Das Dorf startet tagsüber und blendet allmählich in eine Abendstimmung. Der Laternenauftrag startet die Dämmerung ausdrücklich. Fenster strahlen warmes Licht aus; jede entzündete Laterne hellt ihren Bereich wirklich auf. Nach dem letzten Auftrag ist die gesamte Laternenbeleuchtung dauerhaft freigeschaltet. Die Maske arbeitet mit begrenzter Auflösung und höchstens zehn Aktualisierungen pro Sekunde; normale Innenräume bleiben separat beleuchtet.
+
+Der Dorfeditor unterstützt bewusst eine sichere JavaScript-Teilmenge: `let`, Zuweisungen, `++`, `+=`, Vergleiche, `while`, `if/else` und die erlaubten `hero`-Befehle. Es gibt keine Auswertung beliebigen JavaScripts. Die gemeinsamen Grenzen von 64 Spielaktionen und 512 Kontrollschritten stoppen Endlosschleifen. Dorfprogramme verwenden aktuell Text; Arkana behalten ihren vorhandenen Block-/Texteditor. Arbeitsprogramme laufen nur während eines geöffneten Auftrags. Es werden kein Backend, keine KI und keine dauerhafte Wirtschaftssimulation ergänzt.
 
 ## Vom Tal in den Wald
 

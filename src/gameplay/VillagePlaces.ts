@@ -10,7 +10,7 @@ export const VILLAGE_BUILDINGS: readonly VillageBuilding[] = [
   { id: 'inn', name: 'Gasthaus zur Goldenen Rune', frame: 'inn', x: 1030, y: 800, width: 320, height: 310, interior: 'inn' },
   { id: 'workshop', name: 'Jorins Werkstatt', frame: 'workshop', x: 2230, y: 790, width: 290, height: 285, interior: 'workshop' },
   { id: 'library', name: 'Haus der Geschichten', frame: 'library', x: 1750, y: 430, width: 290, height: 300, interior: 'library' },
-  { id: 'cottage-west', name: 'Wohnhaus am Wald', frame: 'cottage', x: 570, y: 1260, width: 245, height: 235 },
+  { id: 'cottage-west', name: 'Bäckerei', frame: 'cottage', x: 570, y: 1260, width: 245, height: 235 },
   { id: 'cottage-east', name: 'Gärtnerhaus', frame: 'cottage', x: 2760, y: 1240, width: 250, height: 240 },
   { id: 'cottage-south', name: 'Haus am Obstgarten', frame: 'cottage', x: 2150, y: 1760, width: 245, height: 235 },
   { id: 'house-northwest', name: 'Altes Handelshaus', frame: 'inn', x: 520, y: 550, width: 260, height: 250 },

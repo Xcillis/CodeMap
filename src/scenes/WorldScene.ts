@@ -32,9 +32,15 @@ import { VILLAGE_OBSTACLES, roomObstacles, villageTargets } from '../world/Villa
 import { drawInterior, drawVillage, drawVillageResidents } from '../world/VillageRenderer';
 import { signsForRegion } from '../gameplay/WorldSigns';
 import { preloadSignpost, registerSignpost } from '../art/SignpostArt';
+import { preloadAutomationArt, registerAutomationArt } from '../art/AutomationArt';
+import { VillageJobWorld } from '../world/VillageJobWorld';
+import { VillageAutomationController } from '../world/VillageAutomationController';
+import { isVillageJobId, VILLAGE_JOB_IDS } from '../gameplay/VillageJobs';
 
 export class WorldScene extends Phaser.Scene {
   private player!: Phaser.GameObjects.Arc;
+  private villageAutomation?: VillageAutomationController;
+  private villageJobWorld?: VillageJobWorld;
   private playerArt?: Phaser.GameObjects.Image | Phaser.GameObjects.Sprite;
   private playerFacing: HeroFrame = 'hero-down';
   private playerController!: PlayerController;
@@ -52,8 +58,13 @@ export class WorldScene extends Phaser.Scene {
   private readonly onDialogClosed = () => { this.dialogActive = false; this.clearInput(); };
   private readonly onOverlay = (open: boolean) => { this.overlayActive = open; this.clearInput(); };
   private readonly onTeamToggle = (id: string) => { const message = this.campaign.toggleTeam(id); this.publishCampaign(); gameEvents.emit('world-notice', message); };
-  private readonly onTraining = (mission: MissionId, team: ArkanId[]) => this.launchEncounter(this.campaign.beginTraining(mission, team));
+  private readonly onTraining = (mission: MissionId, team: ArkanId[]) => { if (!this.villageAutomation?.active) this.launchEncounter(this.campaign.beginTraining(mission, team)); };
   private readonly onCampaignAction = (action: CampaignAction) => {
+    if (action.startsWith('village-job:')) {
+      const id = action.slice('village-job:'.length);
+      if (isVillageJobId(id) && this.campaign.region === 'village' && !this.campaign.interior) { this.clearInput(); this.villageAutomation?.open(id); }
+      return;
+    }
     if (action === 'open-training') { gameEvents.emit('world-training-open'); return; }
     if (action.startsWith('quests:')) {
       const giver = action.slice(7);
@@ -89,11 +100,13 @@ export class WorldScene extends Phaser.Scene {
   constructor() {
     super('world');
   }
-  preload(): void { preloadArt(this); preloadMotion(this); if (this.campaign.region === 'valley') { preloadValleyArt(this); preloadMountainArt(this); } else if (this.campaign.region === 'forest') { preloadForestArt(this); preloadSignpost(this); } else preloadVillageArt(this); }
+  preload(): void { preloadArt(this); preloadMotion(this); if (this.campaign.region === 'valley') { preloadValleyArt(this); preloadMountainArt(this); } else if (this.campaign.region === 'forest') { preloadForestArt(this); preloadSignpost(this); } else { preloadVillageArt(this); preloadAutomationArt(this); } }
 
   create(data?: { spawn?: MapPoint }): void {
     registerArtFrames(this); registerMotion(this); if (this.campaign.region === 'valley') { registerValleyArt(this); registerMountainArt(this); } else if (this.campaign.region === 'forest') registerForestArt(this); else registerVillageArt(this); this.npcVisuals.clear(); this.playerArt = undefined; this.playerFacing = 'hero-down';
     if (this.campaign.region === 'forest') registerSignpost(this);
+    if (this.campaign.region === 'village') registerAutomationArt(this);
+    this.villageAutomation = undefined; this.villageJobWorld = undefined;
     this.dialogActive = false; this.overlayActive = false; this.gateBody = undefined; this.gateRocks = undefined;
     this.encounterLabels.clear(); this.arkanaVisuals.clear();
     this.interactionHint = undefined;
@@ -105,6 +118,12 @@ export class WorldScene extends Phaser.Scene {
     this.player = this.createPlayer(spawn.x, spawn.y);
     this.physics.add.collider(this.player, obstacles);
     this.playerController = new PlayerController(this, this.player);
+    if (this.campaign.region === 'village' && !this.campaign.interior) {
+      this.villageJobWorld = new VillageJobWorld(this);
+      this.villageAutomation = new VillageAutomationController(this, this.player, () => this.campaign.villageProgress, (id, trials) => {
+        const result = this.campaign.finishVillageJob(id, trials); if (result) this.publishCampaign(); return result;
+      });
+    }
     if (this.campaign.region === 'village') {
       this.fixedTargets = villageTargets(this.campaign.snapshot);
       drawVillageResidents(this, this.campaign.snapshot);
@@ -138,6 +157,7 @@ export class WorldScene extends Phaser.Scene {
     gameEvents.on('quest-continue', this.onContinue);
     gameEvents.on('world-returned', this.onReturned);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.villageAutomation?.destroy(); this.villageJobWorld?.destroy();
       gameEvents.off('dialog-closed', this.onDialogClosed); gameEvents.off('world-overlay', this.onOverlay);
       gameEvents.off('team-toggle', this.onTeamToggle); gameEvents.off('campaign-action', this.onCampaignAction);
       gameEvents.off('training-start', this.onTraining);
@@ -150,7 +170,10 @@ export class WorldScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    const interactionPressed = this.playerController.update(!this.dialogActive && !this.overlayActive);
+    const automating = this.villageAutomation?.active === true;
+    const interactionPressed = this.playerController.update(!this.dialogActive && !this.overlayActive && !automating);
+    this.villageAutomation?.update(delta, this.dialogActive || this.overlayActive);
+    this.villageJobWorld?.update(delta, this.campaign.villageProgress, this.villageAutomation?.session, this.player);
     if (this.playerArt) {
       const velocity = (this.player.body as Phaser.Physics.Arcade.Body).velocity;
       const facing = heroFacing(velocity.x, velocity.y, this.playerFacing); const moving = velocity.lengthSq() > 0;
@@ -164,9 +187,9 @@ export class WorldScene extends Phaser.Scene {
     }
     this.updateNpcs(delta);
     const nearby = this.interactionController.nearestTo(this.player.x, this.player.y);
-    this.showInteractionHint(nearby && !this.dialogActive && !this.overlayActive ? `E oder Leertaste: ${nearby.label}` : '');
+    this.showInteractionHint(nearby && !this.dialogActive && !this.overlayActive && !automating ? `E oder Leertaste: ${nearby.label}` : '');
 
-    if (interactionPressed && nearby && !this.dialogActive && !this.overlayActive) {
+    if (interactionPressed && nearby && !this.dialogActive && !this.overlayActive && !automating) {
       this.dialogActive = true;
       gameEvents.emit('dialog-opened', this.campaign.interact(nearby.id));
       this.publishCampaign();
@@ -177,7 +200,7 @@ export class WorldScene extends Phaser.Scene {
     const state = this.campaign.snapshot;
     saveProgress({ campaign: state, questCompleted: state.introduced });
     gameEvents.emit('campaign-updated', state);
-    gameEvents.emit('quest-updated', this.campaign.objective, WORLD_QUESTS.every((quest) => state.completed.includes(quest.id)));
+    gameEvents.emit('quest-updated', this.campaign.objective, WORLD_QUESTS.every((quest) => state.completed.includes(quest.id)) && VILLAGE_JOB_IDS.every((id) => state.village.completed.includes(id)));
     const encounters = this.campaign.availableEncounters;
     for (const id of ARKANA_IDS) {
       if (encounters.some((encounter) => encounter.id === id)) continue;

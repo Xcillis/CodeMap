@@ -2,6 +2,7 @@ import { REGIONS, REGION_SIZES } from '../gameplay/WorldRegions';
 import { INTERIORS, VILLAGE_BUILDINGS, VILLAGE_RESIDENTS, type InteriorId, type MapPoint, type WorldLocation } from '../gameplay/VillagePlaces';
 import type { InteractionTarget } from '../gameplay/InteractionController';
 import type { Obstacle } from './ValleyLayout';
+import { LANTERNS, VILLAGE_JOBS } from '../gameplay/VillageJobs';
 
 export interface Furniture extends MapPoint { frame: 'table' | 'bookshelf' | 'bed' | 'workbench'; width: number; height: number }
 export const ROOM_FURNITURE: Record<InteriorId, readonly Furniture[]> = {
@@ -36,6 +37,7 @@ const borders = (width: number, height: number): Obstacle[] => [
   { x: width / 2, y: 20, width, height: 40 }, { x: width / 2, y: height - 20, width, height: 40 },
 ];
 export const VILLAGE_OBSTACLES: readonly Obstacle[] = [
+  ...LANTERNS.map((lamp) => ({ x: lamp.x, y: lamp.y - 3, width: 12, height: 12 })),
   ...borders(REGION_SIZES.village.width, REGION_SIZES.village.height),
   ...VILLAGE_BUILDINGS.map((house) => ({ x: house.x, y: house.y - house.height * .25, width: house.width * .8, height: house.height * .5 })),
   ...VILLAGE_TREES.map((tree) => ({ x: tree.x, y: tree.y - 10, width: 32, height: 26 })),
@@ -56,6 +58,7 @@ export function villageBlocked(point: MapPoint, interior?: InteriorId, radius = 
 export function villageTargets(place: WorldLocation): InteractionTarget[] {
   if (place.region !== 'village') return [];
   return [
+    ...(place.interior ? [] : VILLAGE_JOBS.filter((job) => job.person !== 'pia').map((job) => ({ id: `job:${job.id}`, label: `Mit ${job.giver} sprechen`, ...job.point, range: 75 }))),
     ...VILLAGE_RESIDENTS.filter((person) => person.interior === place.interior).map((person) => ({ id: `resident:${person.id}`, label: `Mit ${person.name} sprechen`, x: person.x, y: person.y, range: 75 })),
     ...(place.interior ? [{ id: 'leave-house', label: 'Haus verlassen', ...INTERIORS[place.interior].exit, range: 55 }]
       : [...VILLAGE_BUILDINGS.map((house) => ({ id: `door:${house.id}`, label: house.name, x: house.x, y: house.y + 45, range: 65 })), { id: 'travel', label: 'Zurück in den Aetherwald', ...REGIONS.village.exit, range: 55 }]),

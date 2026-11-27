@@ -4,9 +4,11 @@ import { WorldScene } from './scenes/WorldScene';
 import { BattleScene } from './scenes/BattleScene';
 import { GameUi } from './ui/GameUi';
 import { WorldUi } from './ui/WorldUi';
+import { VillageAutomationUi } from './ui/VillageAutomationUi';
 
 new GameUi();
 new WorldUi();
+new VillageAutomationUi();
 
 new Phaser.Game({
   type: Phaser.AUTO,

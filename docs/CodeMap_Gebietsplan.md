@@ -121,11 +121,12 @@ Auenquell ist das dritte Außengebiet mit 3200 × 2080 Weltpixeln. Der Reisestei
 | Jorins Werkstatt | 2230, 790 | Betretbar; Handwerker Jorin |
 | Haus der Geschichten | 1750, 430 | Betretbar; Bibliothekarin Selma |
 | Marktplatz | 1510, 1120 | Gärtnerin Pia, Brunnen und Marktstand |
-| Fünf weitere Häuser | Über das Dorf verteilt | Privat, keine Innenkarte |
+| Bäckerei | 570, 1260 | Auftrag bei Bero vor dem Eingang; keine zusätzliche Innenkarte |
+| Vier weitere Häuser | Über das Dorf verteilt | Privat, keine Innenkarte |
 
 Die drei Innenräume messen je 960 × 720 Weltpixel. Sie besitzen eine eigene Kamera-/Physikbegrenzung, Möbelkollisionen und einen südlichen Ausgang. Beim Verlassen erscheint die Figur 65 Pixel vor der zugehörigen Haustür. Nur Bewohner der aktuellen Karte sind interaktiv. Die Bedienung entspricht den vorhandenen Dialogen über Tastatur und Touch. Journal und Charakterfenster berücksichtigen Dorf und Innenraum; aus einem Haus wird keine entfernte Trainings-/Weltquest gestartet.
 
-Das Dorf enthält in diesem Ausbau Orientierungsdialoge und den räumlichen Rahmen für spätere Aufgaben zu eigenen Blöcken. Bestehende Lernquests werden nicht verlegt, keine Fähigkeit oder Quest wird durch den Dorfbesuch automatisch vergeben.
+Das Dorf erweitert die Lernreihe um vier Aufträge für die eigene Figur: Bero `(640, 1450)` → Pia `(1510, 1120)` → Ivo `(1320, 1100)` → Lene `(2070, 1350)`. Zuerst Variablen und Zähler beim Mehltransport, dann bedingte Wiederholung beim Bewässern, Entscheidungen innerhalb einer Schleife beim Sortieren und schließlich der Laternen-Nachweis. Garten, Markt und Laternen verlangen je drei Situationen mit demselben Programm. Die Wege zu Lager, Brunnen, Garten und Markt verwenden die vorhandenen Kollisionen. Aufträge bleiben wiederholbar. Abgeschlossene Lieferungen, bewässerter Garten und Laternenfreigabe werden anhand der gespeicherten Dorfabschlüsse sichtbar hergestellt. Bestehende Arkana-Quests werden nicht verlegt; der Dorfbesuch allein vergibt weiterhin keine Lernfähigkeit und keinen Abschluss.
 
 
 Seit der Inhaltsrevision 2 ist Q12 keine zweite Runentreppe mehr. Die blaue Sicherungsanzeige zählt 0/3 bis 3/3; die Winde am Start wird erst nach dem vollständigen Rundweg aktiviert. Nach einer ersten Tal-Einstiegsaufgabe kann die Gebietsaufgabe weiterhin frei gewählt werden. Alte Questabschlüsse und bereits geöffnete Pässe bleiben erhalten. Bereits früher an Q12 gelernte Fachbegriffe werden beim Laden über eine Wissensmarkierung bewahrt; neue Abschlüsse vergeben keine ungeübte Verschachtelung. Gespeicherte Text- und Blockentwürfe bleiben bearbeitbar erhalten.

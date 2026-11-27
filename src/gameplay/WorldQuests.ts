@@ -261,5 +261,5 @@ export const lessonPrograms = (quest: WorldQuest): ProgramSources => quest.start
 export interface EncounterPresentation { title: string; instructions: string; objective: string; hints: readonly string[]; mode: 'lesson' | 'training' }
 export interface QuestFollowUp { lesson: LessonId; title: string }
 export interface QuestCompletion { lesson: LessonId; title: string; text: string; nextObjective: string; repeated: boolean; followUps?: readonly QuestFollowUp[] }
-export type CampaignAction = 'meet-eldren' | `recruit-${ArkanId}` | 'open-training' | 'travel-forest' | 'travel-valley' | 'travel-village' | `enter-${InteriorId}` | 'leave-house' | `quests:${QuestGiverId}` | `lesson:${LessonId}` | `prepare-lesson:${LessonId}`;
+export type CampaignAction = 'meet-eldren' | `recruit-${ArkanId}` | 'open-training' | 'travel-forest' | 'travel-valley' | 'travel-village' | `enter-${InteriorId}` | 'leave-house' | `quests:${QuestGiverId}` | `lesson:${LessonId}` | `prepare-lesson:${LessonId}` | `village-job:${import('./VillageJobs').VillageJobId}`;
 export interface CampaignDialog { speaker: string; text: string; action?: CampaignAction; actionLabel?: string }

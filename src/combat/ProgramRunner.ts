@@ -1,5 +1,5 @@
 import type { ConditionId, ExecutionTrace, LoopTrace, ProgramNode, ProgramStep } from './types';
-import { MAX_PROGRAM_ACTIONS } from './DecisionProgram';
+import { ExecutionBudget } from '../programming/ExecutionBudget';
 
 interface Instruction { node: ProgramNode; path: string; loops: LoopTrace[]; conditions: ExecutionTrace['conditions']; iteration?: number }
 
@@ -14,8 +14,7 @@ function expand(nodes: readonly ProgramNode[], prefix = '', loops: LoopTrace[] =
 
 export class ProgramRunner {
   private queue: Instruction[];
-  private actions = 0;
-  private controls = 0;
+  private readonly budget = new ExecutionBudget();
   error?: string;
   readonly whileChecks: { path: string; condition: ConditionId; value: boolean; iteration: number }[] = [];
   lastTrace?: ExecutionTrace;
@@ -25,9 +24,11 @@ export class ProgramRunner {
     const exits: ExecutionTrace['conditions'] = [];
     while (this.queue.length) {
       const { node, path, loops, conditions, iteration = 0 } = this.queue.shift()!;
-      if (++this.controls > 512) { this.error = 'Ausführung angehalten: Die Bedingung wird zu oft ohne Fortschritt geprüft (512 Kontrollschritte). Prüfe den Schleifenrumpf und die Abbruchbedingung.'; this.queue = []; return; }
+      const controlError = this.budget.control();
+      if (controlError) { this.error = controlError; this.queue = []; return; }
       if (node.kind === 'action') {
-        if (++this.actions > MAX_PROGRAM_ACTIONS) { this.error = 'Ausführung angehalten: 64 Aktionen erreicht. Prüfe, ob die Bedingung der solange-Schleife falsch werden kann.'; this.queue = []; return; }
+        const actionError = this.budget.action();
+        if (actionError) { this.error = actionError; this.queue = []; return; }
         this.lastTrace = { path, loops, conditions: [...conditions, ...exits] }; return node;
       }
       if (node.kind === 'while') {

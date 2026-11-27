@@ -41,7 +41,8 @@ describe('Dorf und drei betretbare Häuser', () => {
   });
   it('behält private Häuser geschlossen und verwirft falsche Innenräume in alten oder beschädigten Speicherständen', () => {
     const c = forest(); expect(c.apply('enter-inn')).toContain('Dorf'); c.apply('travel-village');
-    for (const house of VILLAGE_BUILDINGS.filter((item) => !item.interior)) expect(c.interact(`door:${house.id}`).action).toBeUndefined();
+    for (const house of VILLAGE_BUILDINGS.filter((item) => !item.interior && item.id !== 'cottage-west')) expect(c.interact(`door:${house.id}`).action).toBeUndefined();
+    expect(c.interact('door:cottage-west').action).toBe('village-job:v01-baker'); expect(c.interior).toBeUndefined();
     expect(normalizeCampaign({ ...c.snapshot, interior: 'unknown' }).interior).toBeUndefined();
     expect(normalizeCampaign({ ...c.snapshot, region: 'forest', interior: 'inn' }).interior).toBeUndefined();
     expect(normalizeCampaign({ version: 2, worldVersion: 1, region: 'village', interior: 'inn', completed: [] })).toMatchObject({ region: 'valley' });

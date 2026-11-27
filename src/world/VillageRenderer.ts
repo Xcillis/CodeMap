@@ -34,7 +34,7 @@ export function drawVillage(scene: Phaser.Scene): void {
     const art = villageImage(scene, 'buildings', house.frame, house.x, house.y, house.width, house.height);
     if (art) art.setDepth(groundDepth(house.y - 5));
     else scene.add.rectangle(house.x, house.y - 100, house.width * .8, 180, 0x967956).setDepth(groundDepth(house.y));
-    scene.add.text(house.x, house.y + 27, `${house.name}\n${house.interior ? 'Tür · Betretbar' : 'Privathaus'}`, { ...textStyle, fontSize: '14px', align: 'center' }).setOrigin(.5, 0).setDepth(10000);
+    scene.add.text(house.x, house.y + 27, `${house.name}\n${house.interior ? 'Tür · Betretbar' : house.id === 'cottage-west' ? 'Mehllieferung am Eingang' : 'Privathaus'}`, { ...textStyle, fontSize: '14px', align: 'center' }).setOrigin(.5, 0).setDepth(10000);
     if (house.interior) scene.add.rectangle(house.x, house.y + 10, 30, 7, 0xf0d26a, .7).setDepth(.4);
   }
   for (const prop of VILLAGE_PROPS) villageImage(scene, 'props', prop.frame, prop.x, prop.y, prop.width, prop.height)?.setDepth(groundDepth(prop.y));

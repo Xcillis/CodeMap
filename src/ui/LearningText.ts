@@ -1,6 +1,7 @@
 import { COMBAT_TERMS, LEARNING_TERMS } from '../gameplay/LearningTerms';
+import { VILLAGE_TERMS } from '../gameplay/VillageLearning';
 
-const aliases = [...LEARNING_TERMS, ...COMBAT_TERMS].flatMap((term) => term.aliases.map((label) => ({ label, term })));
+const aliases = [...LEARNING_TERMS, ...COMBAT_TERMS, ...VILLAGE_TERMS].flatMap((term) => term.aliases.map((label) => ({ label, term })));
 const escaped = aliases.map(({ label }) => label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).sort((a, b) => b.length - a.length);
 const termPattern = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${escaped.join('|')})(?![\\p{L}\\p{N}_])`, 'giu');
 

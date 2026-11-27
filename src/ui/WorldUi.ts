@@ -12,6 +12,8 @@ import { QUEST_GIVERS, isQuestGiverId, type QuestGiverId } from '../gameplay/Que
 import { REGIONS } from '../gameplay/WorldRegions';
 import { INTERIORS } from '../gameplay/VillagePlaces';
 import type { LessonId } from '../gameplay/WorldQuests';
+import { renderVillageJobBoard } from './VillageJobBoard';
+import { learnedVillageTerms } from '../gameplay/VillageLearning';
 
 /** Collection and journal are views; ownership and quest validation stay in Campaign. */
 export class WorldUi {
@@ -47,6 +49,8 @@ export class WorldUi {
     gameEvents.on('dialog-closed', () => this.setBlocked(false));
     gameEvents.on('battle-opened', () => { this.close(); this.setBlocked(true); });
     gameEvents.on('battle-closed', () => this.setBlocked(false));
+    gameEvents.on('village-job-opened', () => { this.close(); this.setBlocked(true); });
+    gameEvents.on('village-job-closed', () => this.setBlocked(false));
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && !this.panel.hidden) { event.preventDefault(); this.close(); return; }
       if (!this.panel.hidden && event.key === 'Tab') {
@@ -89,7 +93,7 @@ export class WorldUi {
     this.el('world-panel-title').textContent = character ? 'Charakter' : this.tab === 'journal' ? 'Questjournal' : this.tab === 'giver' && this.giver ? QUEST_GIVERS[this.giver].name : 'Freie Trainingsarena';
     const intro = this.tab === 'collection' ? `${state.owned.length} von ${Object.keys(ARKANA_SPECIES).length} Arkana-Arten gesammelt. Hier findest du ihre Eigenschaften und gelernten Fähigkeiten.`
       : this.tab === 'team' ? `${team.length} von ${this.campaign.teamLimit} Teamplätzen belegt. Die Einführung jeder Lernquest nennt das benötigte Team. Im freien Training sind Solo und Team möglich; drei Arkana erst nach Freischaltung des dritten Platzes.`
-      : this.tab === 'glossary' ? `${learnedTerms(state.completed, state.legacyPassKnowledge).length} Fachbegriffe gelernt. Lies Erklärungen und probiere die Beispiele mit den bereits gelernten Befehlen aus.`
+      : this.tab === 'glossary' ? `${learnedTerms(state.completed, state.legacyPassKnowledge).length + learnedVillageTerms(state.village.completed).length} Fachbegriffe gelernt. Lies Erklärungen und probiere die Beispiele mit den bereits gelernten Befehlen aus.`
       : this.tab === 'journal' ? this.campaign.objective : this.tab === 'giver' && this.giver ? `${QUEST_GIVERS[this.giver].description} Die Übersicht zeigt deinen Fortschritt und offene nächste Schritte. Übungen im selben Schritt sind frei wählbar; „Vorher abschließen“ zeigt die Voraussetzungen.` : 'Alle implementierten Befehle sind hier verfügbar. Das Training verändert weder Lernfreigaben noch Questabschlüsse. Alte Arena-Entwürfe bleiben in den entsprechenden Trainingsaufgaben erhalten.';
     setLearningText(this.el('world-panel-intro'), intro);
     this.el('character-tabs').hidden = !character;
@@ -111,6 +115,7 @@ export class WorldUi {
       return;
     }
     if (this.tab === 'training') { this.renderTraining(content); return; }
+    if (this.tab === 'journal' && this.campaign.forestUnlocked) renderVillageJobBoard(content, this.campaign, (action) => { this.close(); gameEvents.emit('campaign-action', action); });
     renderQuestBoard(content, this.campaign, (action) => { this.close(); gameEvents.emit('campaign-action', action); }, this.tab === 'giver' ? this.giver : undefined, (id) => this.inspectQuest(id));
   }
   private inspectQuest(id: LessonId): void {
