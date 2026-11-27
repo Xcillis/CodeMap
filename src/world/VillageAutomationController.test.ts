@@ -6,6 +6,7 @@ import { VillageAutomationController } from './VillageAutomationController';
 import { villageBlocked } from './VillageLayout';
 import { VILLAGE_JOB_IDS, getVillageJob, type VillageJobId, type VillageProgress } from '../gameplay/VillageJobs';
 import { VILLAGE_SOLUTIONS } from '../test/villageSolutions';
+import { deliveredFlourCount } from './VillageWorksiteLayout';
 
 afterEach(() => gameEvents.removeAllListeners());
 function fixture(id: VillageJobId) {
@@ -18,7 +19,7 @@ function fixture(id: VillageJobId) {
   controller.open(id);
   const frame = () => {
     controller.update(16, false); const next = { x: player.x + vx * .016, y: player.y + vy * .016 };
-    if (!villageBlocked(next, undefined, 18)) { player.x = next.x; player.y = next.y; }
+    if (!villageBlocked(next, undefined, 18, deliveredFlourCount(progress, controller.session))) { player.x = next.x; player.y = next.y; }
   };
   const pump = (until: () => boolean) => { for (let i = 0; i < 30000 && !until(); i++) frame(); expect(until(), controller.session?.message).toBe(true); };
   return { controller, player, frame, pump, finish, viewport, progress };

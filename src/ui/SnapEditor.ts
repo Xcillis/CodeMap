@@ -1,3 +1,4 @@
+import { CATEGORY_COLORS } from '../programming/CategoryColors';
 import * as Blockly from 'blockly/core';
 import * as German from 'blockly/msg/de';
 import { attackDescription, availableCommands, COMMAND_CATEGORIES, CONDITION_NAMES, learnedSkills } from '../combat/CommandCatalog';
@@ -18,20 +19,20 @@ Blockly.setLocale(Object.entries(German).reduce<Record<string, string>>((message
 }, {}));
 registerDuplicateMenu();
 Blockly.defineBlocksWithJsonArray([
-  { type: 'cm_start', message0: 'Wenn Programm ausgeführt wird', nextStatement: 'Action', colour: '#d6a728', tooltip: 'Nur die hier verbundenen Blöcke werden ausgeführt.' },
+  { type: 'cm_start', message0: 'Wenn Programm ausgeführt wird', nextStatement: 'Action', colour: CATEGORY_COLORS.flow, tooltip: 'Nur die hier verbundenen Blöcke werden ausgeführt.' },
   ...(Object.keys(ACTIONS) as (keyof typeof ACTIONS)[]).map((action) => {
     const definition = ACTIONS[action];
     return { type: definition.block, message0: action === 'ATTACK' ? '%1' : definition.label,
       ...(action === 'ATTACK' ? { args0: [{ type: 'field_label_serializable', name: 'ABILITY', text: 'Glutstoß' }] } : {}),
-      previousStatement: 'Action', nextStatement: 'Action', colour: action === 'ATTACK' || action === 'IGNITE' ? '#b84b43' : isAbility(action) ? '#559168' : '#357bd0',
+      previousStatement: 'Action', nextStatement: 'Action', colour: action === 'ATTACK' || action === 'IGNITE' || isAbility(action) ? CATEGORY_COLORS.combat : action === 'WAIT' ? CATEGORY_COLORS.flow : CATEGORY_COLORS.movement,
       tooltip: action === 'TURN_LEFT' || action === 'TURN_RIGHT' ? 'Dreht auf demselben Feld um 90°. Jede Drehung ist eine eigene Aktion.' : action === 'MOVE_FORWARD' ? 'Ein Feld in Blickrichtung.' : action === 'MOVE_BACKWARD' ? 'Ein Feld rückwärts, ohne die Blickrichtung zu ändern.' : isAbility(action) ? ABILITIES[action].description : action === 'ATTACK' ? 'Rankenhieb trifft bis zu 3 Felder weit. Glutstoß, Wasserstoß und Steinstoß treffen direkt benachbarte Ziele.' : action === 'WAIT' ? 'Wartet einen Schritt. Zustände und Abklingzeiten laufen weiter.' : action === 'MOVE_TOWARD' ? 'Ein Feld zum nächsten Gegner. Belegte Felder blockieren die Bewegung.' : 'Bewegt das ausgewählte Arkana genau ein Feld in diese Richtung.' };
   }),
-  { type: 'cm_while', message0: 'solange %1', args0: [{ type: 'field_dropdown', name: 'CONDITION', options: Object.entries(CONDITION_NAMES).map(([id, name]) => [name, id]) }], message1: '%1', args1: [{ type: 'input_statement', name: 'BODY', check: 'Action' }], previousStatement: 'Action', nextStatement: 'Action', colour: '#d39b26', tooltip: 'Prüft vor jedem Durchlauf neu. Bei nein geht es unter der Schleife weiter; auch null Durchläufe sind möglich.' },
-  { type: 'cm_repeat', message0: 'wiederhole %1 mal', args0: [{ type: 'field_number', name: 'COUNT', value: 3, min: 1, max: 6, precision: 1 }], message1: '%1', args1: [{ type: 'input_statement', name: 'BODY', check: 'Action' }], previousStatement: 'Action', nextStatement: 'Action', colour: '#d39b26', tooltip: 'Alle eingerasteten Befehle im Inneren werden wiederholt.' },
-  { type: 'cm_if', message0: 'falls Gegner direkt daneben', message1: 'dann %1', args1: [{ type: 'input_statement', name: 'THEN', check: 'Action' }], message2: 'sonst %1', args2: [{ type: 'input_statement', name: 'ELSE', check: 'Action' }], previousStatement: 'Action', nextStatement: 'Action', colour: '#8960b6', tooltip: 'Steht der Gegner direkt neben dem ausgewählten Arkana? Bei ja werden die Befehle unter dann ausgeführt, bei nein die unter sonst.' },
-  { type: 'cm_if_ahead', message0: 'falls Weg voraus frei', message1: 'dann %1', args1: [{ type: 'input_statement', name: 'THEN', check: 'Action' }], message2: 'sonst %1', args2: [{ type: 'input_statement', name: 'ELSE', check: 'Action' }], previousStatement: 'Action', nextStatement: 'Action', colour: '#8960b6', tooltip: 'Ist das Feld in Blickrichtung frei? Steine, Kartenränder und andere Wesen ergeben nein.' },
-  { type: 'cm_if_path', message0: 'falls Weg rechts frei', message1: 'dann %1', args1: [{ type: 'input_statement', name: 'THEN', check: 'Action' }], message2: 'sonst %1', args2: [{ type: 'input_statement', name: 'ELSE', check: 'Action' }], previousStatement: 'Action', nextStatement: 'Action', colour: '#8960b6', tooltip: 'Ist das rechte Nachbarfeld frei? Steine, Kartenrand und andere Wesen ergeben nein.' },
-  ...(['allyInjured', 'enemyBurning', 'enemyAlive', 'enemyChilled', 'enemyFrozen', 'allyBurning', 'waterAhead', 'iceAhead'] as const).map((condition) => ({ type: CONDITION_BLOCKS[condition], message0: `falls ${CONDITION_NAMES[condition]}`, message1: 'dann %1', args1: [{ type: 'input_statement', name: 'THEN', check: 'Action' }], message2: 'sonst %1', args2: [{ type: 'input_statement', name: 'ELSE', check: 'Action' }], previousStatement: 'Action', nextStatement: 'Action', colour: '#8960b6', tooltip: 'Prüft den aktuellen Zustand vor der Entscheidung neu.' })),
+  { type: 'cm_while', message0: 'solange %1', args0: [{ type: 'field_dropdown', name: 'CONDITION', options: Object.entries(CONDITION_NAMES).map(([id, name]) => [name, id]) }], message1: '%1', args1: [{ type: 'input_statement', name: 'BODY', check: 'Action' }], previousStatement: 'Action', nextStatement: 'Action', colour: CATEGORY_COLORS.flow, tooltip: 'Prüft vor jedem Durchlauf neu. Bei nein geht es unter der Schleife weiter; auch null Durchläufe sind möglich.' },
+  { type: 'cm_repeat', message0: 'wiederhole %1 mal', args0: [{ type: 'field_number', name: 'COUNT', value: 3, min: 1, max: 6, precision: 1 }], message1: '%1', args1: [{ type: 'input_statement', name: 'BODY', check: 'Action' }], previousStatement: 'Action', nextStatement: 'Action', colour: CATEGORY_COLORS.flow, tooltip: 'Alle eingerasteten Befehle im Inneren werden wiederholt.' },
+  { type: 'cm_if', message0: 'falls Gegner direkt daneben', message1: 'dann %1', args1: [{ type: 'input_statement', name: 'THEN', check: 'Action' }], message2: 'sonst %1', args2: [{ type: 'input_statement', name: 'ELSE', check: 'Action' }], previousStatement: 'Action', nextStatement: 'Action', colour: CATEGORY_COLORS.senses, tooltip: 'Steht der Gegner direkt neben dem ausgewählten Arkana? Bei ja werden die Befehle unter dann ausgeführt, bei nein die unter sonst.' },
+  { type: 'cm_if_ahead', message0: 'falls Weg voraus frei', message1: 'dann %1', args1: [{ type: 'input_statement', name: 'THEN', check: 'Action' }], message2: 'sonst %1', args2: [{ type: 'input_statement', name: 'ELSE', check: 'Action' }], previousStatement: 'Action', nextStatement: 'Action', colour: CATEGORY_COLORS.senses, tooltip: 'Ist das Feld in Blickrichtung frei? Steine, Kartenränder und andere Wesen ergeben nein.' },
+  { type: 'cm_if_path', message0: 'falls Weg rechts frei', message1: 'dann %1', args1: [{ type: 'input_statement', name: 'THEN', check: 'Action' }], message2: 'sonst %1', args2: [{ type: 'input_statement', name: 'ELSE', check: 'Action' }], previousStatement: 'Action', nextStatement: 'Action', colour: CATEGORY_COLORS.senses, tooltip: 'Ist das rechte Nachbarfeld frei? Steine, Kartenrand und andere Wesen ergeben nein.' },
+  ...(['allyInjured', 'enemyBurning', 'enemyAlive', 'enemyChilled', 'enemyFrozen', 'allyBurning', 'waterAhead', 'iceAhead'] as const).map((condition) => ({ type: CONDITION_BLOCKS[condition], message0: `falls ${CONDITION_NAMES[condition]}`, message1: 'dann %1', args1: [{ type: 'input_statement', name: 'THEN', check: 'Action' }], message2: 'sonst %1', args2: [{ type: 'input_statement', name: 'ELSE', check: 'Action' }], previousStatement: 'Action', nextStatement: 'Action', colour: CATEGORY_COLORS.senses, tooltip: 'Prüft den aktuellen Zustand vor der Entscheidung neu.' })),
 ]);
 
 const initWhile = Blockly.Blocks.cm_while.init;
@@ -117,7 +118,7 @@ export function loadNodes(workspace: Blockly.Workspace, nodes: readonly ProgramN
 
 function labelAttacks(workspace: Blockly.Workspace, actor: ArkanId): void {
   for (const block of workspace.getAllBlocks(false)) if (block.type === 'cm_attack') {
-    block.setFieldValue(actionLabel('ATTACK', actor), 'ABILITY'); block.setColour(actor === 'glutling' ? '#b84b43' : '#559168');
+    block.setFieldValue(actionLabel('ATTACK', actor), 'ABILITY');
     block.setTooltip(attackDescription(actor));
   }
 }
@@ -131,7 +132,7 @@ export function snapToolbox(actor: ArkanId, mission: number, skills?: readonly S
       const action = actionForCommand(command.id === 'move' ? 'moveTowardEnemy' : command.id);
       return { kind: 'block', type: action ? ACTIONS[action].block : command.id === 'condition' ? 'cm_if' : command.id === 'pathCondition' ? 'cm_if_ahead' : command.id === 'while' ? 'cm_while' : command.id in CONDITION_NAMES ? CONDITION_BLOCKS[command.id as ConditionId] : 'cm_repeat', ...(command.id === 'while' ? { fields: { CONDITION: command.syntax(actor).match(/\.(\w+)/)?.[1] ?? 'pathAheadClear' } } : command.id === 'repeat' ? { fields: { COUNT: 2 } } : command.id === 'attack' ? { fields: { ABILITY: actionLabel('ATTACK', actor) } } : {}) };
     })],
-  })), ...(!categories.some((category) => category.id === 'flow') ? [{ kind: 'category', name: 'Programmstart', colour: '#d6a728', contents: [{ kind: 'block', type: 'cm_start' }] }] : [])] };
+  })), ...(!categories.some((category) => category.id === 'flow') ? [{ kind: 'category', name: 'Programmstart', colour: CATEGORY_COLORS.flow, contents: [{ kind: 'block', type: 'cm_start' }] }] : [])] };
 }
 
 /** Remove old display labels while retaining connections, positions and IDs. */

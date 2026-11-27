@@ -3,6 +3,7 @@ import { blocksToNodes, nodesToSource } from './DecisionProgram';
 import { ARKANA_SPECIES, ARKANA_TYPES, BASIC_MOVEMENT, type SkillId } from '../gameplay/ArkanaCatalog';
 import { ACTIONS, actionLabel, actionMethod } from './ActionCatalog';
 import { ABILITIES, type AbilityAction } from './Abilities';
+import { CATEGORY_COLORS } from '../programming/CategoryColors';
 
 export type { SkillId } from '../gameplay/ArkanaCatalog';
 export type CommandCategory = 'movement' | 'combat' | 'senses' | 'flow';
@@ -11,10 +12,10 @@ export type CommandId = 'while' | 'enemyAlive' | 'chill' | 'extinguishEnemy' | '
 export const CONDITION_NAMES = { enemyAlive: 'Gegner lebt?', enemyChilled: 'Gegner gekühlt?', enemyFrozen: 'Gegner eingefroren?', allyBurning: 'Verbündeter brennt?', waterAhead: 'Wasser voraus?', iceAhead: 'Eis voraus?', enemyAdjacent: 'Gegner direkt daneben?', pathAheadClear: 'Weg voraus frei?', pathRightClear: 'Weg rechts frei?', allyInjured: 'Verbündeter verletzt?', enemyBurning: 'Gegner brennt?' };
 
 export const COMMAND_CATEGORIES: readonly { id: CommandCategory; label: string; color: string }[] = [
-  { id: 'movement', label: 'Bewegung', color: '#559cf0' },
-  { id: 'combat', label: 'Kampf', color: '#db7767' },
-  { id: 'senses', label: 'Wahrnehmung', color: '#ad8aeb' },
-  { id: 'flow', label: 'Ablauf', color: '#e1b64e' },
+  { id: 'movement', label: 'Bewegung', color: CATEGORY_COLORS.movement },
+  { id: 'combat', label: 'Kampf', color: CATEGORY_COLORS.combat },
+  { id: 'senses', label: 'Wahrnehmung', color: CATEGORY_COLORS.senses },
+  { id: 'flow', label: 'Ablauf', color: CATEGORY_COLORS.flow },
 ];
 
 export function attackDescription(actor: ArkanId): string {

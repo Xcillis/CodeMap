@@ -128,7 +128,7 @@ export class WorldScene extends Phaser.Scene {
     this.physics.add.collider(this.player, obstacles);
     this.playerController = new PlayerController(this, this.player);
     if (this.campaign.region === 'village' && !this.campaign.interior) {
-      this.villageJobWorld = new VillageJobWorld(this);
+      this.villageJobWorld = new VillageJobWorld(this, this.player);
       this.villageAutomation = new VillageAutomationController(this, this.player, () => this.campaign.villageProgress, (id, trials) => {
         const result = this.campaign.finishVillageJob(id, trials); if (result) this.publishCampaign(); return result;
       });

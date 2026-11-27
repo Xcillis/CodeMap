@@ -6,8 +6,24 @@ import { compileActionPlan, nodesToSource } from '../combat/DecisionProgram';
 import { BattleSession } from '../combat/BattleSession';
 import { getLesson, WORLD_QUESTS } from '../gameplay/WorldQuests';
 import { LessonSession } from '../combat/LessonSession';
+import { ARKANA_IDS, ARKANA_SPECIES } from '../gameplay/ArkanaCatalog';
+import { CATEGORY_COLORS } from '../programming/CategoryColors';
 
 describe('Echte Blockly-Verbindungen', () => {
+  it('verwendet für jeden Bibliotheksblock die Farbe seiner Kategorie, unabhängig von der Arkana-Art', () => {
+    const workspace = new Blockly.Workspace();
+    try {
+      for (const actor of ARKANA_IDS) {
+        const toolbox = JSON.parse(JSON.stringify(snapToolbox(actor, 0, ARKANA_SPECIES[actor].supported))) as { contents: { colour: string; contents: Blockly.serialization.blocks.State[] }[] };
+        for (const category of toolbox.contents) for (const item of category.contents) {
+          const created = Blockly.serialization.blocks.append(item, workspace);
+          expect(created.getColour(), `${actor}: ${created.type}`).toBe(category.colour); created.dispose();
+        }
+        loadNodes(workspace, [{ kind: 'action', action: 'ATTACK' }], actor);
+        expect(workspace.getAllBlocks(false).find((b) => b.type === 'cm_attack')?.getColour()).toBe(CATEGORY_COLORS.combat);
+      }
+    } finally { workspace.dispose(); }
+  });
   it('erklärt am Angriffsblock die Reichweite des gerade programmierten Arkana', () => {
     const workspace = new Blockly.Workspace();
     try {

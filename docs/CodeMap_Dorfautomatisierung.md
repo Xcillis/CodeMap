@@ -6,6 +6,8 @@ Vom östlichen Wald-Reisestein nach Auenquell reisen. Bäcker Bero steht vor der
 
 Alle vier Aufträge sind implementiert. Sie finden auf der normalen Dorfkarte statt. Die Spielfigur benutzt ihre bisherigen Richtungsanimationen und die vorhandene Arcade-Physik; Wegfindung umgeht dieselben Hindernisse wie direkte Steuerung. Eine Aufnahme, Ablage oder Laternenprüfung wird erst nach bestätigter Ankunft verbucht.
 
+Lagerobjekte, Beet und Personen besitzen bodennahe Kollisionsflächen. `VillageWorksiteLayout` teilt ihre Positionen und Größen zwischen Darstellung, statischen Körpern und Wegprüfung. Abgelieferte Mehlsäcke verwenden denselben Sichtbarkeitszähler für ihre Körper und die Wegfindung. Unsichtbare Säcke blockieren nicht. Die Laternen stehen mit ihrem gesamten Bild neben den gezeichneten Wegflächen; Licht und Prüfposition folgen ihren gemeinsamen Koordinaten.
+
 ## Vier Aufträge
 
 | ID | Arbeit | Lernnachweis | Situationen |

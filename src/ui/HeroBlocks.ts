@@ -1,3 +1,4 @@
+import { CATEGORY_COLORS } from '../programming/CategoryColors';
 import * as Blockly from 'blockly/core';
 import * as German from 'blockly/msg/de';
 import { getVillageJob, JOB_STATIONS, type VillageJobId } from '../gameplay/VillageJobs';
@@ -16,22 +17,22 @@ const valueInput = (name: string) => ({ type: 'input_value', name });
 const statementInput = (name: string) => ({ type: 'input_statement', name, check: 'HeroAction' });
 const statement = { previousStatement: 'HeroAction', nextStatement: 'HeroAction' };
 Blockly.defineBlocksWithJsonArray([
-  { type: 'cm_hero_start', message0: 'Wenn Programm ausgeführt wird', nextStatement: 'HeroAction', colour: '#d6a728' },
+  { type: 'cm_hero_start', message0: 'Wenn Programm ausgeführt wird', nextStatement: 'HeroAction', colour: CATEGORY_COLORS.flow },
   ...Object.entries(HERO_ACTION_LABELS).map(([method, label]) => ({ type: `cm_hero_${method}`, message0: method === 'goTo' ? `${label} %1` : label,
-    ...(method === 'goTo' ? { args0: [valueInput('TARGET')] } : {}), ...statement, colour: method === 'goTo' || method === 'nextLantern' ? '#357bd0' : '#559168', tooltip: `hero.${method} · Steuert deine eigene Spielfigur.` })),
-  ...Object.entries(HERO_QUERY_LABELS).map(([name, label]) => ({ type: `cm_hero_${name}`, message0: label, output: name === 'waterNeeded' || name === 'lanternCount' ? 'Number' : 'Boolean', colour: '#8960b6' })),
-  { type: 'cm_hero_let', message0: 'lege Variable %1 an mit %2', args0: [variableField, valueInput('VALUE')], ...statement, colour: '#df8b24', tooltip: 'Entspricht let: Eine Variable anlegen und ihr den Anfangswert geben.' },
-  { type: 'cm_hero_set', message0: 'setze %1 auf %2', args0: [variableField, valueInput('VALUE')], ...statement, colour: '#df8b24', tooltip: 'Ändert den Wert einer bereits angelegten Variable.' },
-  { type: 'cm_hero_change', message0: 'ändere %1 um %2', args0: [variableField, valueInput('VALUE')], ...statement, colour: '#df8b24', tooltip: 'Addiert den Wert zum bisherigen Variablenwert.' },
-  { type: 'cm_hero_variable', message0: '%1', args0: [variableField], output: null, colour: '#df8b24' },
-  { type: 'cm_hero_number', message0: '%1', args0: [{ type: 'field_number', name: 'VALUE', value: 0, min: -10000, max: 10000, precision: 1 }], output: 'Number', colour: '#59974b' },
-  { type: 'cm_hero_string', message0: '„%1“', args0: [{ type: 'field_input', name: 'VALUE', text: 'lager' }], output: 'String', colour: '#59974b' },
-  { type: 'cm_hero_boolean', message0: '%1', args0: [{ type: 'field_dropdown', name: 'VALUE', options: [['wahr', 'true'], ['falsch', 'false']] }], output: 'Boolean', colour: '#59974b' },
-  { type: 'cm_hero_binary', message0: '%1 %2 %3', args0: [valueInput('LEFT'), { type: 'field_dropdown', name: 'OP', options: [['+', '+'], ['−', '-'], ['<', '<'], ['≤', '<='], ['>', '>'], ['≥', '>='], ['=', '==='], ['≠', '!=='], ['und', '&&'], ['oder', '||']] }, valueInput('RIGHT')], inputsInline: true, output: null, colour: '#59974b' },
-  { type: 'cm_hero_unary', message0: '%1 %2', args0: [{ type: 'field_dropdown', name: 'OP', options: [['nicht', '!'], ['minus', '-']] }, valueInput('VALUE')], output: null, colour: '#59974b' },
-  { type: 'cm_hero_while', message0: 'solange %1', args0: [valueInput('CONDITION')], message1: '%1', args1: [statementInput('BODY')], ...statement, colour: '#d39b26', tooltip: 'Vor jedem Durchlauf prüfen. Bei falsch geht es unter der Schleife weiter.' },
-  { type: 'cm_hero_if', message0: 'falls %1', args0: [valueInput('CONDITION')], message1: 'dann %1', args1: [statementInput('THEN')], ...statement, colour: '#8960b6' },
-  { type: 'cm_hero_if_else', message0: 'falls %1', args0: [valueInput('CONDITION')], message1: 'dann %1', args1: [statementInput('THEN')], message2: 'sonst %1', args2: [statementInput('ELSE')], ...statement, colour: '#8960b6' },
+    ...(method === 'goTo' ? { args0: [valueInput('TARGET')] } : {}), ...statement, colour: method === 'goTo' || method === 'nextLantern' ? CATEGORY_COLORS.movement : CATEGORY_COLORS.work, tooltip: `hero.${method} · Steuert deine eigene Spielfigur.` })),
+  ...Object.entries(HERO_QUERY_LABELS).map(([name, label]) => ({ type: `cm_hero_${name}`, message0: label, output: name === 'waterNeeded' || name === 'lanternCount' ? 'Number' : 'Boolean', colour: CATEGORY_COLORS.senses })),
+  { type: 'cm_hero_let', message0: 'lege Variable %1 an mit %2', args0: [variableField, valueInput('VALUE')], ...statement, colour: CATEGORY_COLORS.variables, tooltip: 'Entspricht let: Eine Variable anlegen und ihr den Anfangswert geben.' },
+  { type: 'cm_hero_set', message0: 'setze %1 auf %2', args0: [variableField, valueInput('VALUE')], ...statement, colour: CATEGORY_COLORS.variables, tooltip: 'Ändert den Wert einer bereits angelegten Variable.' },
+  { type: 'cm_hero_change', message0: 'ändere %1 um %2', args0: [variableField, valueInput('VALUE')], ...statement, colour: CATEGORY_COLORS.variables, tooltip: 'Addiert den Wert zum bisherigen Variablenwert.' },
+  { type: 'cm_hero_variable', message0: '%1', args0: [variableField], output: null, colour: CATEGORY_COLORS.variables },
+  { type: 'cm_hero_number', message0: '%1', args0: [{ type: 'field_number', name: 'VALUE', value: 0, min: -10000, max: 10000, precision: 1 }], output: 'Number', colour: CATEGORY_COLORS.operators },
+  { type: 'cm_hero_string', message0: '„%1“', args0: [{ type: 'field_input', name: 'VALUE', text: 'lager' }], output: 'String', colour: CATEGORY_COLORS.operators },
+  { type: 'cm_hero_boolean', message0: '%1', args0: [{ type: 'field_dropdown', name: 'VALUE', options: [['wahr', 'true'], ['falsch', 'false']] }], output: 'Boolean', colour: CATEGORY_COLORS.operators },
+  { type: 'cm_hero_binary', message0: '%1 %2 %3', args0: [valueInput('LEFT'), { type: 'field_dropdown', name: 'OP', options: [['+', '+'], ['−', '-'], ['<', '<'], ['≤', '<='], ['>', '>'], ['≥', '>='], ['=', '==='], ['≠', '!=='], ['und', '&&'], ['oder', '||']] }, valueInput('RIGHT')], inputsInline: true, output: null, colour: CATEGORY_COLORS.operators },
+  { type: 'cm_hero_unary', message0: '%1 %2', args0: [{ type: 'field_dropdown', name: 'OP', options: [['nicht', '!'], ['minus', '-']] }, valueInput('VALUE')], output: null, colour: CATEGORY_COLORS.operators },
+  { type: 'cm_hero_while', message0: 'solange %1', args0: [valueInput('CONDITION')], message1: '%1', args1: [statementInput('BODY')], ...statement, colour: CATEGORY_COLORS.flow, tooltip: 'Vor jedem Durchlauf prüfen. Bei falsch geht es unter der Schleife weiter.' },
+  { type: 'cm_hero_if', message0: 'falls %1', args0: [valueInput('CONDITION')], message1: 'dann %1', args1: [statementInput('THEN')], ...statement, colour: CATEGORY_COLORS.flow },
+  { type: 'cm_hero_if_else', message0: 'falls %1', args0: [valueInput('CONDITION')], message1: 'dann %1', args1: [statementInput('THEN')], message2: 'sonst %1', args2: [statementInput('ELSE')], ...statement, colour: CATEGORY_COLORS.flow },
 ]);
 
 type State = Blockly.serialization.blocks.State;
@@ -164,12 +165,12 @@ export function heroToolbox(id: VillageJobId): Blockly.utils.toolbox.ToolboxDefi
   const entry = (state: State) => ({ kind: 'block', ...state });
   const actions = job.methods.filter((method) => method !== 'goTo' && method !== 'nextLantern').map((method) => entry(block(method)));
   const categories = [
-    { kind: 'category', name: 'Bewegung', colour: '#357bd0', contents: [...job.stations.map((station) => ({ ...entry(block('goTo')), inputs: { TARGET: { shadow: block('string', { VALUE: station }) } }, tooltip: JOB_STATIONS[station].label })), ...(job.methods.includes('nextLantern') ? [entry(block('nextLantern'))] : [])] },
-    { kind: 'category', name: 'Arbeit', colour: '#559168', contents: actions },
-    ...(job.queries.length ? [{ kind: 'category', name: 'Wahrnehmung', colour: '#8960b6', contents: job.queries.map((query) => entry(block(query))) }] : []),
-    { kind: 'category', name: 'Ablauf', colour: '#d39b26', contents: [entry(block('start')), ...(id !== 'v01-baker' ? [entry(block('while'))] : []), ...(['v03-market', 'v04-lanterns'].includes(id) ? [entry(block('if')), entry(block('if_else'))] : [])] },
-    { kind: 'category', name: 'Variablen', colour: '#df8b24', custom: 'HERO_VARIABLES' },
-    { kind: 'category', name: 'Operatoren', colour: '#59974b', contents: [entry(number(0)), entry(block('binary', { OP: '+' })), entry(block('binary', { OP: '<' })), entry(block('boolean', { VALUE: 'true' })), entry(block('unary', { OP: '!' }))] },
+    { kind: 'category', name: 'Bewegung', colour: CATEGORY_COLORS.movement, contents: [...job.stations.map((station) => ({ ...entry(block('goTo')), inputs: { TARGET: { shadow: block('string', { VALUE: station }) } }, tooltip: JOB_STATIONS[station].label })), ...(job.methods.includes('nextLantern') ? [entry(block('nextLantern'))] : [])] },
+    { kind: 'category', name: 'Arbeit', colour: CATEGORY_COLORS.work, contents: actions },
+    ...(job.queries.length ? [{ kind: 'category', name: 'Wahrnehmung', colour: CATEGORY_COLORS.senses, contents: job.queries.map((query) => entry(block(query))) }] : []),
+    { kind: 'category', name: 'Ablauf', colour: CATEGORY_COLORS.flow, contents: [entry(block('start')), ...(id !== 'v01-baker' ? [entry(block('while'))] : []), ...(['v03-market', 'v04-lanterns'].includes(id) ? [entry(block('if')), entry(block('if_else'))] : [])] },
+    { kind: 'category', name: 'Variablen', colour: CATEGORY_COLORS.variables, custom: 'HERO_VARIABLES' },
+    { kind: 'category', name: 'Operatoren', colour: CATEGORY_COLORS.operators, contents: [entry(number(0)), entry(block('binary', { OP: '+' })), entry(block('binary', { OP: '<' })), entry(block('boolean', { VALUE: 'true' })), entry(block('unary', { OP: '!' }))] },
   ];
   return { kind: 'categoryToolbox', contents: categories };
 }

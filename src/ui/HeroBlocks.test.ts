@@ -8,6 +8,7 @@ import { getVillageJob, VILLAGE_JOB_IDS } from '../gameplay/VillageJobs';
 import { VillageJobSession } from '../gameplay/VillageJobSession';
 import { JOB_STATIONS } from '../gameplay/VillageJobs';
 import { duplicateBlock } from './DuplicateBlock';
+import { CATEGORY_COLORS } from '../programming/CategoryColors';
 
 describe('Dorfprogramme aus verbundenen Blöcken', () => {
   it('zeigt den Zähler in der Bäckervorlage und bei allen Erhöhungsschreibweisen als ändere-Block', () => {
@@ -96,13 +97,14 @@ describe('Dorfprogramme aus verbundenen Blöcken', () => {
     try {
       workspace.getVariableMap().createVariable('meineZahl');
       for (const id of VILLAGE_JOB_IDS) {
-        const definition = JSON.parse(JSON.stringify(heroToolbox(id))) as { contents: { contents?: Blockly.serialization.blocks.State[] }[] };
+        const definition = JSON.parse(JSON.stringify(heroToolbox(id))) as { contents: { colour: string; contents?: Blockly.serialization.blocks.State[] }[] };
         for (const category of definition.contents) for (const item of category.contents ?? []) {
-          const created = Blockly.serialization.blocks.append(item, workspace); expect(created.type).toBe(item.type); created.dispose();
+          const created = Blockly.serialization.blocks.append(item, workspace); expect(created.type).toBe(item.type); expect(created.getColour(), created.type).toBe(category.colour); created.dispose();
         }
       }
       for (const item of heroVariables(workspace)) if (item.kind === 'block') {
         const created = Blockly.serialization.blocks.append(item as Blockly.serialization.blocks.State, workspace);
+        expect(created.getColour()).toBe(CATEGORY_COLORS.variables);
         if (created.type !== 'cm_hero_variable') expect(created.getInputTargetBlock('VALUE')?.type).toBe('cm_hero_number');
         created.dispose();
       }

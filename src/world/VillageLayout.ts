@@ -3,6 +3,7 @@ import { INTERIORS, VILLAGE_BUILDINGS, VILLAGE_RESIDENTS, type InteriorId, type 
 import type { InteractionTarget } from '../gameplay/InteractionController';
 import type { Obstacle } from './ValleyLayout';
 import { LANTERNS, VILLAGE_JOBS } from '../gameplay/VillageJobs';
+import { deliveryObstacles, JOB_GARDEN, personFootprint, propFootprint, WORKSITE_STORAGE } from './VillageWorksiteLayout';
 
 export interface Furniture extends MapPoint { frame: 'table' | 'bookshelf' | 'bed' | 'workbench'; width: number; height: number }
 export const ROOM_FURNITURE: Record<InteriorId, readonly Furniture[]> = {
@@ -37,7 +38,11 @@ const borders = (width: number, height: number): Obstacle[] => [
   { x: width / 2, y: 20, width, height: 40 }, { x: width / 2, y: height - 20, width, height: 40 },
 ];
 export const VILLAGE_OBSTACLES: readonly Obstacle[] = [
-  ...LANTERNS.map((lamp) => ({ x: lamp.x, y: lamp.y - 3, width: 12, height: 12 })),
+  ...LANTERNS.map((lamp) => ({ x: lamp.x, y: lamp.y - 4, width: 14, height: 14 })),
+  ...WORKSITE_STORAGE.map(propFootprint),
+  { x: JOB_GARDEN.x + JOB_GARDEN.width / 2, y: JOB_GARDEN.y + JOB_GARDEN.height / 2, width: JOB_GARDEN.width, height: JOB_GARDEN.height },
+  ...VILLAGE_JOBS.filter((job) => job.person !== 'pia').map((job) => personFootprint(job.point)),
+  ...VILLAGE_RESIDENTS.filter((person) => !person.interior).map(personFootprint),
   ...borders(REGION_SIZES.village.width, REGION_SIZES.village.height),
   ...VILLAGE_BUILDINGS.map((house) => ({ x: house.x, y: house.y - house.height * .25, width: house.width * .8, height: house.height * .5 })),
   ...VILLAGE_TREES.map((tree) => ({ x: tree.x, y: tree.y - 10, width: 32, height: 26 })),
@@ -48,12 +53,15 @@ export function roomObstacles(id: InteriorId): readonly Obstacle[] {
     { x: 65, y: 360, width: 30, height: 600 }, { x: 895, y: 360, width: 30, height: 600 },
     { x: 480, y: 110, width: 800, height: 30 }, { x: 480, y: 665, width: 860, height: 30 },
     ...ROOM_FURNITURE[id].map((item) => ({ x: item.x, y: item.y - item.height * .22, width: item.width * .8, height: item.height * .44 })),
+    ...VILLAGE_RESIDENTS.filter((person) => person.interior === id).map(personFootprint),
   ];
 }
-export function villageBlocked(point: MapPoint, interior?: InteriorId, radius = 14): boolean {
+export function villageBlocked(point: MapPoint, interior?: InteriorId, radius = 14, deliveredFlour = 0): boolean {
   const size = interior ? INTERIORS[interior].size : REGION_SIZES.village;
+  const intersects = (o: Obstacle) => Math.abs(point.x - o.x) < o.width / 2 + radius && Math.abs(point.y - o.y) < o.height / 2 + radius;
   return point.x < radius || point.y < radius || point.x > size.width - radius || point.y > size.height - radius
-    || (interior ? roomObstacles(interior) : VILLAGE_OBSTACLES).some((o) => Math.abs(point.x - o.x) < o.width / 2 + radius && Math.abs(point.y - o.y) < o.height / 2 + radius);
+    || (interior ? roomObstacles(interior) : VILLAGE_OBSTACLES).some(intersects)
+    || (!interior && deliveredFlour > 0 && deliveryObstacles(deliveredFlour).some(intersects));
 }
 export function villageTargets(place: WorldLocation): InteractionTarget[] {
   if (place.region !== 'village') return [];

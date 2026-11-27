@@ -7,6 +7,7 @@ import type { MapPoint } from '../gameplay/VillagePlaces';
 import { REGION_SIZES } from '../gameplay/WorldRegions';
 import { findWalkPath } from '../gameplay/WalkPath';
 import { villageBlocked } from './VillageLayout';
+import { deliveredFlourCount } from './VillageWorksiteLayout';
 
 export type VillageCommand = 'run' | 'step' | 'pause' | 'resume' | 'stop' | 'reset' | 'close';
 export class VillageAutomationController {
@@ -98,7 +99,8 @@ export class VillageAutomationController {
       try {
         const target = session.movementTarget();
         if (target) {
-          const path = findWalkPath(this.player, target, (point) => villageBlocked(point, undefined, 18), REGION_SIZES.village);
+          const delivered = deliveredFlourCount(this.progress(), session);
+          const path = findWalkPath(this.player, target, (point) => villageBlocked(point, undefined, 18, delivered), REGION_SIZES.village);
           if (!path) throw new Error('Kein begehbarer Weg zum Ziel. Setze den Auftrag zurück und versuche es erneut.');
           this.path = path; this.stuck = 0; this.previous = undefined;
         } else { session.completeAction(this.player); this.single = false; }

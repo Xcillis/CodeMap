@@ -18,7 +18,7 @@ export const JOB_STATIONS = {
   markt: { x: 1360, y: 1060, label: 'Waren am Markt' }, obstlager: { x: 1160, y: 1190, label: 'Obstlager' }, warenlager: { x: 1430, y: 1330, label: 'Bücherlager' },
 } as const;
 export type JobStation = keyof typeof JOB_STATIONS;
-export const LANTERNS: readonly MapPoint[] = [{ x: 780, y: 1530 }, { x: 1140, y: 1290 }, { x: 1780, y: 1290 }, { x: 2020, y: 1280 }, { x: 2260, y: 1360 }];
+export const LANTERNS: readonly MapPoint[] = [{ x: 740, y: 1470 }, { x: 1120, y: 1210 }, { x: 1890, y: 1030 }, { x: 2030, y: 1190 }, { x: 2320, y: 1230 }];
 export const lanternApproach = (index: number): MapPoint => ({ x: LANTERNS[index].x + 42, y: LANTERNS[index].y + 30 });
 export interface VillageJob {
   id: VillageJobId; title: string; giver: string; person: 'baker' | 'pia' | 'merchant' | 'keeper'; point: MapPoint;
